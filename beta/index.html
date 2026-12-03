@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pirí Gestión</title>
 <link rel="manifest" href="../manifest.json">
-<meta name="theme-color" content="#FBF6EE">
+<meta name="theme-color" content="#0D0C0B">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&display=swap">
@@ -44,6 +44,79 @@
   --hero-a:#17263B; --hero-b:#24406A; --foto:#E9EDF3; --barra0:#D5DCE6;
   --sombra:0 8px 24px rgba(20,35,60,.10);
 }
+
+/* ===== Apariencia "Cobre" (predeterminada): la pared negra con las letras de cobre de Pirí ===== */
+:root[data-piel="cobre"]{
+  color-scheme:dark;
+  --fondo:#0D0C0B; --tarjeta:#171513; --borde:rgba(214,170,130,.14); --borde2:rgba(214,170,130,.28);
+  --tinta:#F5EEE4; --suave:#A69C90; --pri:#D29A6C; --sobre-pri:#1A110A;
+  --verde:#D29A6C; --verde-tinta:#9FD3AE; --verde-fondo:rgba(159,211,174,.12); --verde-solido:#B97A4D; --vivo:#C98B5E;
+  --acento:#E2B08A; --rojo-solido:#C8553F; --rojo-tinta:#F2A08C; --rojo-fondo:rgba(242,160,140,.13);
+  --oro:#E9C58F; --oro-tinta:#EAC995; --oro-fondo:rgba(233,197,143,.12);
+  --hero-a:#1E1916; --hero-b:#120F0D; --foto:#211D1A; --barra0:#2B2621;
+  --cobre:linear-gradient(135deg,#EDC3A0 0%,#D29A6C 45%,#A9673F 100%);
+  --sombra:0 1px 0 rgba(255,235,215,.04) inset,0 10px 30px rgba(0,0,0,.45);
+}
+:root[data-piel="cobre"] body,:root[data-piel="cobre"] .app{background:radial-gradient(120% 60% at 50% -10%,rgba(201,139,94,.16),rgba(13,12,11,0) 60%),var(--fondo);background-attachment:fixed}
+:root[data-piel="cobre"] .cab{background:rgba(13,12,11,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom-color:var(--borde)}
+:root[data-piel="cobre"] .cab img{box-shadow:0 0 0 1px rgba(226,176,138,.55),0 6px 18px rgba(0,0,0,.5)}
+:root[data-piel="cobre"] .cab .tit{font-weight:500;letter-spacing:.01em}
+:root[data-piel="cobre"] .cab .tit em{background:var(--cobre);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-piel="cobre"] h1{font-weight:400;font-size:34px;letter-spacing:-.025em}
+:root[data-piel="cobre"] h2{font-weight:500;font-size:19px;letter-spacing:.005em}
+:root[data-piel="cobre"] .ceja{color:var(--acento);letter-spacing:.2em}
+:root[data-piel="cobre"] .enlace{color:var(--acento)}
+:root[data-piel="cobre"] .tarjeta,:root[data-piel="cobre"] .tile,:root[data-piel="cobre"] .kpi{background:linear-gradient(180deg,#1B1916,#151311);border-color:var(--borde)}
+:root[data-piel="cobre"] .hero,:root[data-piel="cobre"] .resumen{color:var(--tinta);border:1px solid rgba(226,176,138,.35);
+  background:radial-gradient(90% 70% at 100% 0,rgba(226,176,138,.30),rgba(226,176,138,0) 60%),radial-gradient(70% 60% at 0 110%,rgba(169,103,63,.28),rgba(169,103,63,0) 60%),linear-gradient(160deg,var(--hero-a),var(--hero-b))}
+:root[data-piel="cobre"] .hero .h-et{color:var(--acento);text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:700;opacity:1}
+:root[data-piel="cobre"] .hero>strong{font-weight:400;font-size:46px}
+:root[data-piel="cobre"] .hero .h-delta{background:rgba(226,176,138,.14);color:var(--oro-tinta)}
+:root[data-piel="cobre"] .hero .h-pie{border-top-color:rgba(226,176,138,.22)}
+:root[data-piel="cobre"] .hero .h-pie span,:root[data-piel="cobre"] .resumen span{color:var(--suave);opacity:1}
+:root[data-piel="cobre"] .resumen div+div{border-left-color:rgba(226,176,138,.22)}
+:root[data-piel="cobre"] .hero .spark path:first-child{fill:rgba(210,154,108,.16)}
+:root[data-piel="cobre"] .hero .spark path:last-child{stroke:#E2B08A}
+:root[data-piel="cobre"] .tile strong,:root[data-piel="cobre"] .fprod .der .grande,:root[data-piel="cobre"] .pie .tot strong{font-weight:400}
+:root[data-piel="cobre"] .btn{background:var(--cobre);border-color:transparent;color:var(--sobre-pri);box-shadow:0 6px 18px rgba(169,103,63,.35)}
+:root[data-piel="cobre"] .btn.sec{background:transparent;color:var(--tinta);border-color:var(--borde2);box-shadow:none}
+:root[data-piel="cobre"] .btn.peligro{background:transparent;color:var(--rojo-tinta);border-color:rgba(242,160,140,.45);box-shadow:none}
+:root[data-piel="cobre"] .chip{background:transparent;border-color:var(--borde2)}
+:root[data-piel="cobre"] .chip[aria-pressed="true"]{background:var(--cobre);border-color:transparent;color:var(--sobre-pri)}
+:root[data-piel="cobre"] .pm{background:transparent}
+:root[data-piel="cobre"] .pm.mas{background:var(--cobre);border-color:transparent;color:var(--sobre-pri)}
+:root[data-piel="cobre"] .prod.en{border:1px solid #D29A6C;box-shadow:0 0 0 3px rgba(210,154,108,.15)}
+:root[data-piel="cobre"] .campo input,:root[data-piel="cobre"] .campo select,:root[data-piel="cobre"] .campo textarea,:root[data-piel="cobre"] .buscar{background:#12100F;border-color:var(--borde2)}
+:root[data-piel="cobre"] .campo label{color:var(--suave);font-weight:600;letter-spacing:.02em}
+:root[data-piel="cobre"] .e-rep{background:rgba(200,85,63,.9)}
+:root[data-piel="cobre"] .pill-prueba.real{color:#9FD3AE;background:rgba(159,211,174,.1);border:1px solid rgba(159,211,174,.25)}
+:root[data-piel="cobre"] .col i{background:linear-gradient(180deg,#E2B08A,#A9673F)}
+:root[data-piel="cobre"] .col.hoy i{background:#F5EEE4}
+:root[data-piel="cobre"] .rank .barra i{background:linear-gradient(90deg,#A9673F,#E2B08A)}
+:root[data-piel="cobre"] .rank .r:first-child .barra i{background:#F5EEE4}
+:root[data-piel="cobre"] .stepper .on::before{background:var(--cobre)}
+:root[data-piel="cobre"] .pie{background:rgba(23,21,19,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top-color:var(--borde2)}
+:root[data-piel="cobre"] nav.inf{background:rgba(23,21,19,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:var(--borde2);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+:root[data-piel="cobre"] nav.inf a[aria-current="page"]{color:var(--acento);background:rgba(226,176,138,.1)}
+:root[data-piel="cobre"] nav.inf a.nueva{background:var(--cobre);color:var(--sobre-pri);border-color:var(--fondo);box-shadow:0 10px 24px rgba(169,103,63,.5)}
+:root[data-piel="cobre"] .toast{background:#F5EEE4;color:#1A110A}
+:root[data-piel="cobre"] .hoja{background:#100E0D;border-top:1px solid var(--borde2)}
+:root[data-piel="cobre"] .x{background:transparent}
+:root[data-piel="cobre"] .nota{background:rgba(233,197,143,.08);border:1px solid rgba(233,197,143,.18)}
+:root[data-piel="cobre"] #candado{background:radial-gradient(90% 50% at 50% 0,rgba(201,139,94,.22),rgba(13,12,11,0) 70%),var(--fondo)}
+:root[data-piel="cobre"] #candado img{box-shadow:0 0 0 1px rgba(226,176,138,.55),0 14px 40px rgba(0,0,0,.6)}
+:root[data-piel="cobre"] .foto{background:linear-gradient(160deg,#F3E9DC,#DCC8AF);box-shadow:0 0 0 1px rgba(226,176,138,.35)}
+/* Accesos rápidos (todas las apariencias) */
+.rapidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rapido{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;text-align:left;text-decoration:none;color:var(--tinta);background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;box-shadow:var(--sombra)}
+.rapido .icono{background:var(--oro-fondo);color:var(--oro-tinta)}
+.rapido b{display:block;font-size:14px;font-weight:700}
+.rapido span.sub{display:block;font-size:11.5px}
+.rapido.prin{grid-column:1/-1;min-height:72px}
+.rapido.prin .icono{width:44px;height:44px;border-radius:14px;background:var(--acento);color:#fff}
+:root[data-piel="cobre"] .rapido.prin{background:radial-gradient(80% 120% at 100% 0,rgba(226,176,138,.22),rgba(0,0,0,0) 60%),linear-gradient(180deg,#1E1A17,#161412);border-color:rgba(226,176,138,.4)}
+:root[data-piel="cobre"] .rapido.prin .icono{background:var(--cobre);color:var(--sobre-pri)}
+:root[data-piel="cobre"] .rapido .icono{background:rgba(226,176,138,.1);color:var(--acento)}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--fondo);color:var(--tinta);font-family:var(--sans);font-size:15px;line-height:1.4;-webkit-text-size-adjust:100%}
@@ -599,6 +672,13 @@ function vInicio() {
     + '<div class="hero"><span class="h-et">Vendido en ' + MESL[m] + '</span><strong class="num">' + fmt(rm.vendido) + '</strong>'
     + (delta != null ? '<span class="h-delta">' + ico(delta >= 0 ? I.sube : I.baja, 14) + Math.abs(delta) + ' % ' + (delta >= 0 ? 'más' : 'menos') + ' que en ' + MESL[m - 1] + '</span>' : '') + spark
     + '<div class="h-pie"><div><b class="num">' + fmt(rm.ganancia) + '</b><span>ganancia</span></div><div><b class="num">' + rm.margen + ' %</b><span>margen</span></div><div><b class="num">' + rm.n + '</b><span>' + (rm.n === 1 ? 'pedido' : 'pedidos') + '</span></div></div></div>'
+    + '<div class="rapidos">'
+    + '<a class="rapido prin" href="#nueva"><span class="icono">' + ico(I.mas, 22) + '</span><span><b>Nueva venta</b><span class="sub">Elegí productos y color: el stock se descuenta solo</span></span></a>'
+    + '<button class="rapido" data-a="ir-pend"><span class="icono">' + ico(I.camion, 18) + '</span><span><b>Pedidos</b><span class="sub">Entregar y cobrar</span></span></button>'
+    + '<a class="rapido" href="#stock"><span class="icono">' + ico(I.caja, 18) + '</span><span><b>Stock</b><span class="sub">Qué hay y qué falta</span></span></a>'
+    + '<a class="rapido" href="#catalogo"><span class="icono">' + ico(I.grilla, 18) + '</span><span><b>Catálogo</b><span class="sub">Para mandar a clientes</span></span></a>'
+    + '<button class="rapido" data-a="ir-informe"><span class="icono">' + ico(I.barras, 18) + '</span><span><b>Informe</b><span class="sub">Ventas y ganancia</span></span></button>'
+    + '</div>'
     + '<h2>Para hoy</h2><div class="tiles">'
     + tile('ir-pend', 't-turq', I.camion, pend.length, 'Por entregar', pend.length ? pl(pend.filter(v => v.estado === 'listo').length, 'listo', 'listos') : 'Nada pendiente')
     + tile('ir-cobrar', 't-oro', I.cobro, pc.length, 'Por cobrar', pc.length ? fmt(pc.reduce((s, v) => s + totalV(v), 0)) : 'Todo cobrado')
@@ -710,7 +790,7 @@ function vMas() {
   const f = (a, ic, t, s) => '<button class="accion" data-a="' + a + '"><span class="icono i-verde">' + ico(ic, 18) + '</span><span class="txt"><b>' + t + '</b><span class="sub">' + s + '</span></span>' + ico(I.flecha, 16) + '</button>';
   return '<div><p class="ceja">Menú</p><h1>Más</h1></div>'
     + '<div class="tarjeta">' + f('ir-pedidos', I.lista, 'Pedidos', 'Entregas, cobros y detalle de cada venta') + f('ir-compras', I.bolsa, 'Compras', 'Sumar mercadería y actualizar costos') + f('ir-catalogo', I.grilla, 'Catálogo', 'Con fotos y precios, para pasar a clientes') + '</div>'
-    + '<h2>Apariencia</h2><div class="seg">' + [['piri', 'Pirí'], ['noche', 'Noche'], ['clasico', 'Clásico']].map(o => '<button class="chip" data-a="piel" data-k="' + o[0] + '" aria-pressed="' + (U.piel === o[0]) + '">' + o[1] + '</button>').join('') + '</div>'
+    + '<h2>Apariencia</h2><div class="seg">' + [['cobre', 'Cobre'], ['piri', 'Pirí'], ['noche', 'Noche'], ['clasico', 'Clásico']].map(o => '<button class="chip" data-a="piel" data-k="' + o[0] + '" aria-pressed="' + (U.piel === o[0]) + '">' + o[1] + '</button>').join('') + '</div>'
     + '<h2>Seguridad</h2><p class="sub" style="font-size:14px">' + (hayCandado() ? 'La app pide tu PIN cada vez que la abrís.' : 'Ponele un PIN a la app: un solo PIN para entrar a todo.') + '</p><div class="btns"><button class="btn sec" data-a="candado">' + (hayCandado() ? 'Cambiar PIN' : 'Poner PIN') + '</button>' + (hayCandado() ? '<button class="btn sec" data-a="candado-quitar">Quitar PIN</button>' : '') + '</div>'
     + '<h2>Datos</h2><div class="seg"><button class="chip" data-a="modo" data-k="prueba" aria-pressed="' + !U.real + '">De prueba</button><button class="chip" data-a="modo" data-k="real" aria-pressed="' + !!U.real + '">Reales</button></div>'
     + (U.real ? '<p class="sub" style="font-size:14px">Conectada a tus planillas de Pirí Ventas y Pirí Stock: las ventas que cargás acá se guardan ahí y descuentan el stock solas. Última lectura: ' + horaDe(DB.cuando) + '.</p><div class="btns"><button class="btn sec" data-a="refrescar">' + ico(I.reinicio, 18) + 'Actualizar ahora</button></div>'
@@ -913,7 +993,7 @@ document.addEventListener('click', e => {
       c = c[0].toUpperCase() + c.slice(1);
       if (p.variantes.some(v => v.color.toLowerCase() === c.toLowerCase())) { er.textContent = 'Ese color ya está en este producto.'; er.hidden = false; break; }
       foto(); p.variantes.push({ color:c, stock:n }); if (n) mov('ajuste', p.id, c, n, 'Color nuevo'); tras('Color agregado: ' + p.nombre + ' · ' + c); break; }
-    case 'piel': U.piel = d.k; document.documentElement.dataset.piel = d.k; try { localStorage.setItem('piri.gestion.piel', d.k); } catch (e) {} pintar(); break;
+    case 'piel': U.piel = d.k; document.documentElement.dataset.piel = d.k; try { localStorage.setItem('piri.gestion.piel2', d.k); } catch (e) {} pintar(); break;
     case 'nuevo-prod': abrirNuevoProd(); break;
     case 'crear-prod': { const n = $('#n-nombre').value.trim(); if (!n) { $('#err-nombre').hidden = false; $('#n-nombre').focus(); break; }
       const cols = $('#n-colores').value.split(',').map(s => s.trim()).filter(Boolean), cant = Math.max(0, Number($('#n-cant').value) || 0);
@@ -950,8 +1030,8 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#capa').innerHTML) cerrar(); });
 window.addEventListener('hashchange', () => { cerrar(); pintar(); window.scrollTo(0, 0); abrirPend(); });
-try { U.piel = localStorage.getItem('piri.gestion.piel') || 'piri'; } catch (e) { U.piel = 'piri'; }
-if (['piri', 'noche', 'clasico'].indexOf(U.piel) < 0) U.piel = 'piri';
+try { U.piel = localStorage.getItem('piri.gestion.piel2') || 'cobre'; } catch (e) { U.piel = 'cobre'; }
+if (['cobre', 'piri', 'noche', 'clasico'].indexOf(U.piel) < 0) U.piel = 'cobre';
 document.documentElement.dataset.piel = U.piel;
 cargar();
 if (lsGet('piri.gestion.modo') === 'real') { try { const c = JSON.parse(lsGet('piri.gestion.real') || 'null'); if (c && c.productos && c.ventas) { DB = c; U.real = true; } } catch (e) {} }
