@@ -179,7 +179,7 @@
 .curva{padding:14px 12px 10px;display:flex;flex-direction:column;gap:6px}
 .curva svg{width:100%;height:130px;display:block;overflow:visible}
 .curva .meses{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
-.curva .meses button{background:none;border:0;padding:6px 0;font-size:11px;color:var(--suave);border-radius:10px;min-height:32px}
+.curva .meses button{background:none;border:0;padding:6px 0;font-size:11px;color:var(--suave);border-radius:10px;min-height:44px}
 .curva .meses button.sel{background:var(--oro-fondo);color:var(--tinta);font-weight:800}
 .curva .meses button.hoy{color:var(--acento);font-weight:800}
 .colbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--barra0);margin-top:4px;gap:2px}
@@ -212,6 +212,35 @@ nav.inf{padding-bottom:12px}
 :root[data-piel="color"] .tarea .cuenta,:root[data-piel="cobre"] .tarea .cuenta{font-weight:400}
 :root[data-piel="color"] .tarea .cuenta{font-family:var(--sans);font-weight:800}
 :root[data-piel="cobre"] .ayuda li .icono{background:rgba(226,176,138,.1);color:var(--acento)}
+
+/* ===== Mercado Libre y "Todo el negocio" ===== */
+.aldia{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--suave);margin:-6px 0 -6px}
+.aldia span{display:inline-flex;align-items:center;gap:6px}
+.aldia svg{color:var(--verde-tinta)} .aldia.viejo svg,.aldia.viejo span{color:var(--rojo-tinta)}
+.mlmes{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left;color:var(--tinta)}
+.mlmes .txt{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.mlmes .icono{background:#FFF159;color:#2D3277}
+.mlmes svg:last-child{color:var(--suave)}
+.meta{padding:14px;display:flex;flex-direction:column;gap:10px}
+.meta .med{height:12px;border-radius:99px;background:var(--barra0);overflow:hidden}
+.meta .med i{display:block;height:100%;border-radius:99px;background:var(--vivo)}
+.col .pila{display:flex;flex-direction:column-reverse;gap:2px;align-items:center}
+.col .pila i{display:block;width:16px;border-radius:5px}
+.col .pila i.s-dir,.leyenda i.s-dir,.reparto2 i.s-dir{background:var(--vivo)}
+.col .pila i.s-ml,.leyenda i.s-ml,.reparto2 i.s-ml{background:#FFD100}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;padding:0 4px;font-size:12px;color:var(--suave)}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.reparto2{display:flex;gap:3px;height:10px;border-radius:99px;overflow:hidden;margin:10px 0 2px;background:rgba(255,255,255,.2)}
+.reparto2 i{display:block;height:100%}
+.reparto2 i.s-dir{background:#fff}
+:root[data-piel="cobre"] .col .pila i.s-dir,:root[data-piel="cobre"] .leyenda i.s-dir{background:linear-gradient(180deg,#E2B08A,#A9673F)}
+:root[data-piel="cobre"] .reparto2 i.s-dir{background:#E2B08A}
+:root[data-piel="cobre"] .col .pila i.s-ml,:root[data-piel="cobre"] .leyenda i.s-ml,:root[data-piel="cobre"] .reparto2 i.s-ml{background:#F2E3A0}
+:root[data-piel="cobre"] .meta .med i{background:var(--cobre)}
+:root[data-piel="cobre"] .mlmes .icono{background:rgba(255,241,89,.12);color:#F2E3A0}
+:root[data-piel="color"] .col .pila i.s-dir,:root[data-piel="color"] .leyenda i.s-dir{background:#12B5A6}
+:root[data-piel="color"] .meta .med i{background:var(--arco)}
 /* Accesos rápidos (todas las apariencias) */
 .rapidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .rapido{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;text-align:left;text-decoration:none;color:var(--tinta);background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;box-shadow:var(--sombra)}
@@ -245,7 +274,7 @@ main{flex:1;display:flex;flex-direction:column;gap:16px;padding:18px 16px 24px}
 h1{font-family:var(--serif);font-weight:600;font-size:30px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
 h2{font-family:var(--serif);font-weight:600;font-size:20px;letter-spacing:-.01em}
 .fila-tit{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.enlace{background:none;border:0;padding:8px 0;font-size:13px;font-weight:700;color:var(--verde)}
+.enlace{background:none;border:0;padding:8px 0;min-height:44px;font-size:13px;font-weight:700;color:var(--verde)}
 .tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;box-shadow:var(--sombra)}
 .lista{display:flex;flex-direction:column;gap:10px}
 .hero{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 14px;color:#fff;display:flex;flex-direction:column;gap:4px;box-shadow:var(--sombra);
@@ -677,17 +706,17 @@ async function guardarVentaReal() {
     const texto = textoVenta(p, a[1]); if (!texto) { toast('Revisá el nombre de ' + p.nombre + '.'); return; }
     lineas.push({ texto, cant, precio, pid:v && !p.kit ? v.id : '', destino:p.kit ? v.id : 'P:' + (v ? v.id : '') });
   }
-  if (!lineas.length) { toast('La venta necesita al menos un producto.'); return; }
+  if (!lineas.length) { toast('El pedido necesita al menos un producto.'); return; }
   const venta = { fecha:B.fecha || hoy(), vendedor:B.vendedor, canal:B.canal, cliente:cli, tel, estado:EST_V[B.estado] || 'En preparación', cobrado:!!B.cobrado, notas:B.notas.trim(), sena:0,
     items:lineas.map(l => ({ producto:l.texto, cantidad:l.cant, precio:l.precio })) };
-  U.ocupado = true; $('#pie').innerHTML = pieNueva(); toast('Guardando la venta en la planilla…');
+  U.ocupado = true; $('#pie').innerHTML = pieNueva(); toast('Guardando el pedido en la planilla…');
   let id = null;
   try {
     const pins = leerPins();
     const jv = await pedir(API_V, { pin:pins.v, action:'guardar', venta });
     id = jv.id;
     let js = await pedir(API_S, { pin:pins.s, usuario:B.vendedor || usuarioStock(), action:'init' });
-    try { js = await descontarVenta(id, lineas, js, B.vendedor); } catch (e) { toast('Venta guardada, pero no pude descontar el stock: ' + e.message); }
+    try { js = await descontarVenta(id, lineas, js, B.vendedor); } catch (e) { toast('Pedido guardado, pero no pude descontar el stock: ' + e.message); }
     ponerReal(jv, js);
     const quedan = (js.pendientes || []).filter(x => String(x.id) === String(id) || lineas.some(l => nrm(l.texto) === nrm(x.producto))).length;
     U.ocupado = false; U.B = null; U.sub = 'pedidos'; U.fped = venta.estado === 'Entregado' ? 'todos' : 'pend';
@@ -695,7 +724,7 @@ async function guardarVentaReal() {
     toast('Pedido ' + (DB.ventas.find(x => x.id === id) || { n:id }).n + ' guardado' + (quedan ? '. Revisá "Ventas sin asignar" en Pirí Stock' : '. Stock descontado'));
   } catch (e) {
     U.ocupado = false; if (U.ruta === 'nueva') $('#pie').innerHTML = pieNueva();
-    toast(id ? 'La venta se guardó (' + id + '), pero falló la actualización: ' + e.message : e.message);
+    toast(id ? 'El pedido se guardó (' + id + '), pero falló la actualización: ' + e.message : e.message);
     if (id) { U.B = null; conectarReal(true); ir('ventas'); }
   }
 }
@@ -805,10 +834,15 @@ function tarjetaPedido(v) {
 }
 
 /* ============ Vistas ============ */
+function mlMesInicio() {
+  cargarML(false); if (!U.ml) return '';
+  const d = new Date(), r = mlResumen(mlFiltrar({ anio:anioHoy, mes:d.getMonth() }));
+  return '<button class="tarjeta mlmes" data-a="ir-ml"><span class="icono">' + ico(I.tend, 18) + '</span><span class="txt"><b>Mercado Libre: ' + fmt(Math.round(r.neto)) + ' depositado</b><span class="sub">' + pl(r.n, 'venta', 'ventas') + ' en ' + MESL[d.getMonth()] + ' · ' + fmt(Math.round(r.bruto)) + ' vendido' + (U.ml.demo ? ' (ejemplo)' : '') + '</span></span>' + ico(I.flecha, 16) + '</button>';
+}
 function ayudaInicio() {
   if (lsGet('piri.gestion.ayuda') === 'no') return '';
   const l = (ic, t, s) => '<li><span class="icono">' + ico(ic, 16) + '</span><span><b>' + t + '</b> ' + s + '</span></li>';
-  return '<div class="tarjeta ayuda"><b class="ay-t">Así se usa Pirí Gestión</b><ul>' + l(I.mas, 'Nuevo', '(el botón del medio): cuando vendés algo.') + l(I.lista, 'Pedidos:', 'lo vendido que falta entregar o cobrar.') + l(I.caja, 'Productos:', 'el stock, el catálogo y las compras.') + l(I.barras, 'Resultados:', 'cuánto vendiste y cuánto ganaste.') + '</ul><button class="btn sec chico" data-a="ayuda-ok">Entendido</button></div>';
+  return '<div class="tarjeta ayuda"><b class="ay-t">Así se usa Pirí Gestión</b><ul>' + l(I.mas, 'Nuevo', '(el botón del medio): cuando vendés algo.') + l(I.lista, 'Pedidos:', 'lo vendido que falta entregar o cobrar.') + l(I.caja, 'Productos:', 'el stock, el catálogo y las compras.') + l(I.barras, 'Resultados:', 'cuánto vendiste y ganaste, también en Mercado Libre.') + '</ul><button class="btn sec chico" data-a="ayuda-ok">Entendido</button></div>';
 }
 function vInicio() {
   const d = new Date(), m = d.getMonth(), h = d.getHours(), pend = DB.ventas.filter(v => v.estado !== 'entregado'), pc = DB.ventas.filter(v => !v.cobrado), rep = aReponer();
@@ -825,18 +859,20 @@ function vInicio() {
   if (pc.length) tareas.push(tarea('ir-cobrar', 't-oro', I.cobro, 'Cobrar pedidos', fmt(pc.reduce((s, v) => s + totalV(v), 0)) + ' sin cobrar', pc.length));
   if (rep.length) tareas.push(tarea('ir-reponer', 't-coral', I.alerta, 'Reponer mercadería', pl(rep.length, 'color se está terminando', 'colores se están terminando'), rep.length));
   return '<div><p class="ceja">' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESL[d.getMonth()] + '</p><h1>' + (h < 12 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + '</h1></div>'
+    + (U.real ? '<div class="aldia"><span>' + ico(I.ok, 14) + 'Datos de tus planillas · ' + horaDe(DB.cuando) + '</span><button class="enlace" data-a="refrescar">Actualizar</button></div>' : '')
     + ayudaInicio()
     + '<a class="rapido prin" href="#nueva"><span class="icono">' + ico(I.mas, 22) + '</span><span><b>Nuevo pedido</b><span class="sub">Cuando vendés algo: elegís producto y color, y el stock se descuenta solo</span></span></a>'
     + '<h2>Para hacer hoy</h2>' + (tareas.length ? '<div class="tarjeta tareas">' + tareas.join('') + '</div>' : '<div class="tarjeta vacio">Todo al día: no hay pedidos para entregar ni cobrar.</div>')
     + '<div class="fila-tit"><h2>Este mes</h2><button class="enlace" data-a="ir-informe">Ver resultados</button></div>'
-    + '<div class="hero"><span class="h-et">Vendido en ' + MESL[m] + '</span><strong class="num">' + fmt(rm.vendido) + '</strong>'
+    + '<div class="hero"><span class="h-et">Pedidos directos · ' + MESL[m] + '</span><strong class="num">' + fmt(rm.vendido) + '</strong>'
     + (esColor() ? '<div class="anillo-h"><div style="display:flex;flex-direction:column;gap:6px">' : '')
     + (delta != null ? '<span class="h-delta">' + ico(delta >= 0 ? I.sube : I.baja, 14) + Math.abs(delta) + ' % ' + (delta >= 0 ? 'más' : 'menos') + ' que en ' + MESL[m - 1] + '</span>' : '') + (esColor() ? '<span style="font-size:13px;opacity:.95">' + pl(rm.n, 'pedido', 'pedidos') + ' este mes</span></div><div class="anillo">' + anilloSvg(0, [{ p:rm.margen / 100, c:'#fff' }], 11, 'rgba(255,255,255,.28)') + '<div class="c"><b class="num">' + rm.margen + ' %</b><span>de ganancia</span></div></div></div>' : spark)
     + '<div class="h-pie"><div><b class="num">' + fmt(rm.ganancia) + '</b><span>ganancia</span></div><div><b class="num">' + rm.margen + ' %</b><span>margen</span></div><div><b class="num">' + rm.n + '</b><span>' + (rm.n === 1 ? 'pedido' : 'pedidos') + '</span></div></div></div>'
+    + mlMesInicio()
     + '<h2>Atajos</h2><div class="rapidos">'
     + '<button class="rapido" data-a="ir-tab" data-r="catalogo"><span class="icono">' + ico(I.grilla, 18) + '</span><span><b>Catálogo</b><span class="sub">Para mandar a clientes</span></span></button>'
     + '<button class="rapido" data-a="ir-tab" data-r="compras"><span class="icono">' + ico(I.bolsa, 18) + '</span><span><b>Compras</b><span class="sub">Sumar mercadería</span></span></button>'
-    + '<button class="rapido" data-a="ir-tab" data-r="productos"><span class="icono">' + ico(I.caja, 18) + '</span><span><b>Stock</b><span class="sub">Qué hay y qué falta</span></span></button>'
+    + '<button class="rapido" data-a="ir-ml"><span class="icono">' + ico(I.tend, 18) + '</span><span><b>Mercado Libre</b><span class="sub">Ventas y depósitos</span></span></button>'
     + '<button class="rapido" data-a="ir-informe"><span class="icono">' + ico(I.barras, 18) + '</span><span><b>Resultados</b><span class="sub">Ventas y ganancia</span></span></button>'
     + '</div>';
 }
@@ -849,15 +885,137 @@ function reparto(L, campo) {
   const m = {}; let tot = 0; for (const v of L) { const t = totalV(v); m[v[campo]] = (m[v[campo]] || 0) + t; tot += t; }
   return '<div class="tarjeta rank">' + Object.keys(m).sort((a, b) => m[b] - m[a]).map(k => '<div class="r"><span>' + esc(k) + '</span><b class="num">' + fmt(m[k]) + ' · ' + Math.round(m[k] / (tot || 1) * 100) + ' %</b><span class="barra"><i style="width:' + Math.round(m[k] / (tot || 1) * 100) + '%"></i></span></div>').join('') + '</div>';
 }
+
+/* ============ Mercado Libre (ventas que sube la PC cada noche, versión 7 de la conexión de Pirí Stock) ============ */
+const ML_COLS = ['orden','fecha','comp','pub','pubId','modelo','cat','unid','bruto','com','env','reem','neto','costo','estado'];
+function mlFilas() {
+  const D = U.ml; if (!D || !D.ventas) return [];
+  if (D._f) return D._f;
+  return D._f = D.ventas.map(r => { const o = {}; ML_COLS.forEach((c, i) => o[c] = r[i]); ['unid','bruto','com','env','reem','neto'].forEach(k => o[k] = Number(o[k]) || 0); o.costo = o.costo === '' || o.costo == null ? null : Number(o.costo); o.canc = /cancel/i.test(o.estado); o.dia = String(o.fecha).slice(0, 10); return o; });
+}
+function mlFiltrar(F) { return mlFilas().filter(v => (!F.anio || v.dia.slice(0, 4) === String(F.anio)) && (F.mes == null || F.mes === '' || Number(v.dia.slice(5, 7)) - 1 === Number(F.mes))); }
+function mlResumen(L) {
+  const r = { n:0, unid:0, bruto:0, neto:0, cobraML:0, costo:0, conCosto:0, netoConCosto:0, canc:0, impacto:0 };
+  for (const v of L) { if (v.canc) { r.canc++; r.impacto += v.neto; continue; } r.n++; r.unid += v.unid; r.bruto += v.bruto; r.neto += v.neto; r.cobraML += v.com + v.env + v.reem; if (v.costo != null) { r.conCosto++; r.costo += v.costo; r.netoConCosto += v.neto; } }
+  r.ganancia = r.netoConCosto - r.costo; r.pctML = r.bruto ? Math.round(r.cobraML / r.bruto * 100) : 0;
+  return r;
+}
+function mlDemo() {
+  const M = [['Lapicera Elegance + estuche','Lapiceras',749,108],['Set Lapicera Metal + estuche','Lapiceras',1099,260],['Regalo Bambú · Caja + Lapicera','Regalos en Bambú',350,79],['Termo 1 L + Mate · Nacional','Termos y Mates',1690,650],['Termo 1 L + Mate · Peñarol','Termos y Mates',1690,650],['Vaso Térmico 900 ml','Vasos Térmicos',890,230],['Cuadro Escudo Nacional','Decoración',500,null],['Caja Crochet con nombre','Cajas',990,null]];
+  let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const V = [], hoyD = new Date();
+  for (let i = 0; i < 230; i++) {
+    const d = new Date(hoyD.getTime() - Math.floor(rnd() * 360) * 864e5), m = M[Math.floor(rnd() * M.length)], u = rnd() < .85 ? 1 : 2, b = m[2] * u, c = Math.round(b * .155 * 100) / 100, e = m[2] > 999 ? 135 : 0, canc = rnd() < .04;
+    V.push([String(2000019000000000 + i), iso(d) + ' 12:00', 'COMPRADOR' + Math.floor(rnd() * 170), m[0], 'MLU' + i, m[0], m[1], u, b, c, e, canc ? b : 0, canc ? -(c + e) : b - c - e, m[3] == null ? '' : m[3] * u, canc ? 'Cancelada' : 'Pagada']);
+  }
+  V.sort((a, b) => a[1] < b[1] ? 1 : -1);
+  return { actualizado: 'ejemplo', meta: 30000, ventas: V, demo: true };
+}
+async function cargarML(forzar) {
+  if (!U.real) { if (!U.ml || !U.ml.demo) U.ml = mlDemo(); return; }
+  if (!forzar && U.ml && !U.ml.demo && Date.now() - (U.mlCuando || 0) < 10 * 60 * 1000) return;
+  if (!U.ml || U.ml.demo) { U.ml = null; try { const c = JSON.parse(lsGet('piri.gestion.ml') || 'null'); if (c && c.ventas) { U.ml = c; U.mlCuando = 0; } } catch (e) {} }
+  if (U.mlCargando || (!forzar && Date.now() - (U.mlIntento || 0) < 60 * 1000)) return; U.mlCargando = true; U.mlIntento = Date.now(); U.mlError = '';
+  try {
+    const j = await pedir(API_S, { pin:leerPins().s, action:'ml' });
+    if (!j.ml) throw new Error('Falta actualizar la conexión de Pirí Stock (versión 7).');
+    U.ml = j.ml; U.mlCuando = Date.now(); lsSet('piri.gestion.ml', JSON.stringify(j.ml));
+  } catch (e) { U.mlError = /desconocida/i.test(e.message) ? 'Falta actualizar la conexión de Pirí Stock (versión 7) para que lleguen las ventas de Mercado Libre.' : e.message; }
+  U.mlCargando = false; if (U.ruta === 'resultados' || U.ruta === 'inicio') { const y = window.scrollY; pintar(); window.scrollTo(0, y); }
+}
+function filtrosAM(F, anios) {
+  const sel = (id, et, ops, val) => '<div class="campo"><label for="' + id + '">' + et + '</label><select id="' + id + '" data-f="' + id + '">' + ops.map(o => '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div>';
+  return '<div class="dos">' + sel('anio', 'Año', anios.map(a => [a, a]), F.anio) + sel('mes', 'Mes', [['', 'Todo el año']].concat(MESL.map((m, i) => [i, m[0].toUpperCase() + m.slice(1)])), F.mes) + '</div>';
+}
+function aniosTodos() { return Array.from(new Set(DB.ventas.map(v => v.fecha.slice(0, 4)).concat(mlFilas().map(v => v.dia.slice(0, 4))).concat(String(anioHoy)))).filter(Boolean).sort(); }
+function kpiCaja(cls, ic, et, val, sub) { return '<div class="kpi"><span class="icono ' + cls + '">' + ico(ic, 18) + '</span><span class="et">' + et + '</span><strong>' + val + '</strong><span class="sub">' + sub + '</span></div>'; }
+function barrasMes(series, F, titulo, nota) {
+  // series: [{ nombre, clase, valores[12] }] apiladas
+  const tot = Array(12).fill(0); series.forEach(s => s.valores.forEach((x, i) => tot[i] += Math.max(0, x)));
+  const max = Math.max.apply(null, tot) || 1, k = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') : String(Math.round(n));
+  return '<div class="tarjeta graf"><div class="fila-tit" style="padding:0 4px"><b style="font-size:13px">' + titulo + ' · ' + F.anio + '</b><span class="sub">en miles de $</span></div>'
+    + (series.length > 1 ? '<div class="leyenda">' + series.map(s => '<span><i class="' + s.clase + '"></i>' + s.nombre + '</span>').join('') + '</div>' : '')
+    + '<div class="cols">' + tot.map((t, m) => '<button class="col' + (String(F.mes) === String(m) ? ' sel' : '') + (Number(F.anio) === anioHoy && m === new Date().getMonth() ? ' hoy' : '') + '" data-a="mes" data-m="' + m + '" aria-label="' + MESL[m] + ': ' + fmt(Math.round(t)) + '">' + (t ? '<em>' + k(t) + '</em><span class="pila">' + series.map(s => s.valores[m] > 0 ? '<i class="' + s.clase + '" style="height:' + Math.max(3, Math.round(s.valores[m] / max * 56)) + 'px"></i>' : '').join('') + '</span>' : '<i class="cero"></i>') + '<small>' + MES[m] + '</small></button>').join('')
+    + '</div><p class="sub" style="padding:0 4px">' + (nota || 'Tocá un mes para ver solo ese mes.') + '</p></div>';
+}
+function rankML(L, porNeto) {
+  const m = {}; for (const v of L) if (!v.canc) { const o = m[v.modelo] || (m[v.modelo] = { u:0, n:0 }); o.u += v.unid; o.n += v.neto; }
+  const a = Object.keys(m).map(k => ({ k, u:m[k].u, n:m[k].n })).sort((x, y) => y.n - x.n).slice(0, 6), max = a.length ? a[0].n : 1;
+  return a.length ? '<div class="tarjeta rank">' + a.map(o => '<div class="r"><span>' + esc(o.k) + '</span><b class="num">' + pl(o.u, 'unidad', 'unidades') + ' · ' + fmt(Math.round(o.n)) + '</b><span class="barra"><i style="width:' + Math.round(o.n / (max || 1) * 100) + '%"></i></span></div>').join('') + '</div>' : '';
+}
+function catML(L) {
+  const m = {}; let t = 0; for (const v of L) if (!v.canc) { m[v.cat || 'Sin categoría'] = (m[v.cat || 'Sin categoría'] || 0) + v.neto; t += v.neto; }
+  return '<div class="tarjeta rank">' + Object.keys(m).sort((a, b) => m[b] - m[a]).map(k => '<div class="r"><span>' + esc(k) + '</span><b class="num">' + fmt(Math.round(m[k])) + ' · ' + Math.round(m[k] / (t || 1) * 100) + ' %</b><span class="barra"><i style="width:' + Math.round(m[k] / (t || 1) * 100) + '%"></i></span></div>').join('') + '</div>';
+}
+function mlEstado() {
+  if (U.mlCargando && !U.ml) return '<div class="tarjeta vacio">Trayendo tus ventas de Mercado Libre…</div>';
+  if (!U.ml) return '<div class="tarjeta vacio">' + esc(U.mlError || 'Todavía no hay ventas de Mercado Libre.') + '</div>';
+  return '';
+}
+function lineaML() {
+  const D = U.ml; if (!D) return '';
+  if (D.demo) return '<p class="nota">Estas son ventas de ejemplo. Con datos reales ves las tuyas: tu PC las sube sola cada noche desde la planilla de Mercado Libre.</p>';
+  const m = String(D.actualizado || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
+  const viejo = m ? (Date.now() - new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]).getTime()) > 36 * 3600 * 1000 : true;
+  return '<div class="aldia' + (viejo ? ' viejo' : '') + '"><span>' + ico(viejo ? I.alerta : I.ok, 14) + (D.actualizado ? 'Actualizado ' + esc(D.actualizado) : 'Sin fecha de actualización') + (viejo ? ' · tu PC no lo subió hoy' : ' · llega solo cada noche desde tu PC') + '</span>' + (U.mlError ? '' : '<button class="enlace" data-a="ml-refrescar">Actualizar</button>') + '</div>'
+    + (U.mlError ? '<p class="nota">' + esc(U.mlError) + '</p>' : '');
+}
+function vML() {
+  cargarML(false);
+  const F = U.F, est = mlEstado(); if (est) return filtrosAM(F, aniosTodos()) + est;
+  const L = mlFiltrar(F), r = mlResumen(L), mesSel = F.mes !== '' && F.mes != null;
+  let meta = '';
+  const metaN = Number(U.ml.meta) || 0, d = new Date();
+  if (metaN && Number(F.anio) === anioHoy && (!mesSel || Number(F.mes) === d.getMonth())) {
+    const rm = mlResumen(mlFiltrar({ anio:anioHoy, mes:d.getMonth() })), dias = new Date(anioHoy, d.getMonth() + 1, 0).getDate(), proy = Math.round(rm.neto / Math.max(1, d.getDate()) * dias), pc = Math.min(100, Math.round(rm.neto / metaN * 100));
+    meta = '<div class="tarjeta meta"><div class="fila-tit"><b>Meta de ' + MESL[d.getMonth()] + '</b><span class="sub">' + fmt(metaN) + ' depositados</span></div><div class="med"><i style="width:' + pc + '%"></i></div><div class="fila-tit"><span><b class="num">' + fmt(Math.round(rm.neto)) + '</b> <span class="sub">(' + pc + ' %)</span></span><span class="sub">Si seguís así: <b class="num">' + fmt(proy) + '</b> ' + (proy >= metaN ? '✓' : '') + '</span></div></div>';
+  }
+  const tot = Array(12).fill(0); for (const v of mlFiltrar(Object.assign({}, F, { mes:'' }))) if (!v.canc) tot[Number(v.dia.slice(5, 7)) - 1] += v.neto;
+  const comp = {}; for (const v of L) if (!v.canc && v.comp) comp[v.comp] = (comp[v.comp] || 0) + 1;
+  const nc = Object.keys(comp).length, rep = Object.keys(comp).filter(k => comp[k] > 1).length;
+  const ult = L.filter(v => !v.canc).slice(0, 8);
+  return lineaML() + filtrosAM(F, aniosTodos())
+    + '<div class="kpis">' + kpiCaja('i-oro', I.barras, 'Vendido (bruto)', fmt(Math.round(r.bruto)), pl(r.n, 'venta', 'ventas') + ' · ' + pl(r.unid, 'unidad', 'unidades'))
+    + kpiCaja('i-verde', I.ok, 'Te deposita ML', fmt(Math.round(r.neto)), 'Lo que llega a tu cuenta')
+    + kpiCaja('i-rojo', I.cobro, 'Se lleva ML', fmt(Math.round(r.cobraML)), r.pctML + ' % en comisiones y envíos')
+    + kpiCaja('i-oro', I.tend, 'Ganancia real', r.conCosto ? fmt(Math.round(r.ganancia)) : '—', r.conCosto ? (r.conCosto < r.n ? 'De ' + pl(r.conCosto, 'venta', 'ventas') + ' con costo cargado' : 'Después de pagar la mercadería') : 'Cargá los costos en la planilla') + '</div>'
+    + meta
+    + barrasMes([{ nombre:'Depositado', clase:'s-ml', valores:tot }], F, 'Depositado por mes')
+    + (L.length ? '<h2>Lo que más te deja</h2>' + rankML(L) + '<h2>Por categoría</h2>' + catML(L)
+      + '<h2>Últimas ventas</h2><div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + ult.map(v => '<tr><td><b>' + esc(v.modelo || v.pub) + '</b><br><span class="sub">' + fcorta(v.dia) + ' · ' + pl(v.unid, 'unidad', 'unidades') + ' · ' + fmt(Math.round(v.bruto)) + ' bruto</span></td><td class="num"><b>' + fmt(Math.round(v.neto)) + '</b></td></tr>').join('') + '</table></div>'
+      + '<div class="kpis">' + kpiCaja('i-verde', I.ok, 'Compradores', String(nc), rep ? pl(rep, 'compró más de una vez', 'compraron más de una vez') : 'Ninguno repitió todavía') + kpiCaja('i-rojo', I.alerta, 'Canceladas', String(r.canc), r.canc ? 'Te costaron ' + fmt(Math.round(-r.impacto)) : 'Ninguna en este período') + '</div>'
+      : '<div class="tarjeta vacio">No hay ventas de Mercado Libre en este período.</div>');
+}
+function vTodo() {
+  cargarML(false);
+  const F = U.F, Fd = { anio:F.anio, mes:F.mes, vend:'', canal:'' }, Ld = filtrar(Fd), rd = resumen(Ld);
+  const L = U.ml ? mlFiltrar(F) : [], r = mlResumen(L), hayML = !!U.ml;
+  const bruto = rd.vendido + r.bruto, queda = rd.vendido + r.neto, pML = bruto ? Math.round(r.bruto / bruto * 100) : 0;
+  const tD = Array(12).fill(0), tM = Array(12).fill(0);
+  for (const v of filtrar(Object.assign({}, Fd, { mes:'' }))) tD[Number(v.fecha.slice(5, 7)) - 1] += totalV(v);
+  if (hayML) for (const v of mlFiltrar(Object.assign({}, F, { mes:'' }))) if (!v.canc) tM[Number(v.dia.slice(5, 7)) - 1] += v.neto;
+  return (hayML ? lineaML() : (U.mlError ? '<p class="nota">' + esc(U.mlError) + '</p>' : '')) + filtrosAM(F, aniosTodos())
+    + '<div class="hero"><span class="h-et">Te queda' + (F.mes !== '' && F.mes != null ? ' en ' + MESL[F.mes] : ' en ' + F.anio) + '</span><strong class="num">' + fmt(Math.round(queda)) + '</strong>'
+    + '<span class="h-delta">Vendido en total: ' + fmt(Math.round(bruto)) + '</span>'
+    + '<div class="reparto2" aria-hidden="true"><i class="s-dir" style="flex:' + Math.max(1, Math.round(rd.vendido)) + '"></i>' + (r.bruto ? '<i class="s-ml" style="flex:' + Math.round(r.bruto) + '"></i>' : '') + '</div>'
+    + '<div class="h-pie"><div><b class="num">' + fmt(Math.round(rd.vendido)) + '</b><span>directos · ' + pl(rd.n, 'pedido', 'pedidos') + '</span></div><div><b class="num">' + (hayML ? fmt(Math.round(r.neto)) : '—') + '</b><span>Mercado Libre · ' + pl(r.n, 'venta', 'ventas') + '</span></div><div><b class="num">' + pML + ' %</b><span>vendido por ML</span></div></div></div>'
+    + barrasMes([{ nombre:'Pedidos directos', clase:'s-dir', valores:tD }, { nombre:'Mercado Libre (depositado)', clase:'s-ml', valores:tM }], F, 'Lo que entra por mes', 'Directos = lo vendido en tus pedidos. Mercado Libre = lo que te deposita, ya sin comisiones. Tocá un mes para verlo solo.')
+    + '<p class="sub" style="font-size:13px">Para ver el detalle, elegí <b>Directos</b> o <b>Mercado Libre</b> arriba.</p>';
+}
 function vPedidosPag() { U.sub = 'pedidos'; return '<div><p class="ceja">Lo que vendiste</p><h1>Pedidos</h1><p class="sub" style="font-size:14px;margin-top:4px">Cada venta es un pedido. Tocá uno para entregarlo, cobrarlo o mandar el comprobante.</p></div>' + vPedidos(); }
-function vResultados() { U.sub = 'informe'; return vVentas(); }
+function vResultados() {
+  U.sub = 'informe'; const t = U.rtab || 'todo';
+  const tabs = '<div class="seg">' + [['todo', 'Todo'], ['directos', 'Directos'], ['ml', 'Mercado Libre']].map(o => '<button class="chip" data-a="rtab" data-k="' + o[0] + '" aria-pressed="' + (t === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
+  const cab = '<div><p class="ceja">Números del negocio</p><h1>Resultados</h1><p class="sub" style="font-size:14px;margin-top:4px">' + ({ todo:'Todo junto: tus pedidos directos (WhatsApp, Instagram, en persona) y Mercado Libre.', directos:'Tus pedidos directos: WhatsApp, Instagram y en persona.', ml:'Tus ventas de Mercado Libre: lo que vendiste, lo que se lleva ML y lo que te deposita.' }[t]) + '</p></div>';
+  return cab + tabs + (t === 'ml' ? vML() : t === 'directos' ? vVentas() : vTodo());
+}
 function vVentas() {
   const tabs = '';
   if (U.sub === 'pedidos') return '<div><p class="ceja">Operaciones</p><h1>Pedidos</h1></div>' + tabs + vPedidos();
   const F = U.F, L = filtrar(F), r = resumen(L);
   const anios = Array.from(new Set(DB.ventas.map(v => v.fecha.slice(0, 4)).concat(String(anioHoy)))).sort();
   const sel = (id, et, ops, val) => '<div class="campo"><label for="' + id + '">' + et + '</label><select id="' + id + '" data-f="' + id + '">' + ops.map(o => '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div>';
-  return '<div><p class="ceja">Números del negocio</p><h1>Resultados</h1><p class="sub" style="font-size:14px;margin-top:4px">Cuánto vendiste, cuánto ganaste y qué se vende más. Elegí año, mes, vendedor o canal.</p></div>' + tabs
+  return tabs
     + '<div class="dos">' + sel('anio', 'Año', anios.map(a => [a, a]), F.anio) + sel('mes', 'Mes', [['', 'Todo el año']].concat(MESL.map((m, i) => [i, m[0].toUpperCase() + m.slice(1)])), F.mes)
     + sel('vend', 'Vendedor', [['', 'Todos']].concat(Array.from(new Set(DB.ventas.map(v => v.vendedor))).sort().map(v => [v, v])), F.vend) + sel('canal', 'Canal', [['', 'Todos']].concat(Array.from(new Set(DB.ventas.map(v => v.canal))).sort().map(c => [c, c])), F.canal) + '</div>'
     + kpis(r) + notaCostos() + grafico(F)
@@ -906,7 +1064,7 @@ function vStock() {
 }
 function vCompras() {
   const L = DB.compras.slice().reverse();
-  return '<div><p class="ceja">Productos</p><h1>Compras</h1></div>' + tabsProd('compras') + '<p class="sub" style="font-size:14px">Cada compra suma unidades al stock y recalcula el costo promedio del producto.</p>'
+  return '<div><p class="ceja">Productos</p><h1>Compras</h1></div>' + tabsProd('compras') + (U.real ? '<p class="nota">Por ahora las compras y facturas se cargan en Pirí Stock; acá ves las últimas. Muy pronto se cargan también desde acá.</p><div class="btns"><a class="btn sec" href="https://piri-stock.pages.dev/" target="_blank" rel="noopener">Abrir Pirí Stock</a></div>' : '') + '<p class="sub" style="font-size:14px">Cada compra suma unidades al stock y recalcula el costo promedio del producto.</p>'
     + '<div class="btns"><button class="btn" data-a="nueva-compra">' + ico(I.mas, 18) + 'Registrar compra</button></div>'
     + (L.length ? '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + L.map(c => { const p = P(c.pid); return '<tr><td><b>' + esc(p ? p.nombre : 'Producto eliminado') + ' · ' + esc(c.color) + '</b><br><span class="sub">' + fcorta(c.fecha) + ' · ' + esc(c.proveedor || 'Sin proveedor') + ' · ' + c.cant + ' × ' + fmt(c.costo) + '</span></td><td class="num"><b>' + fmt(c.cant * c.costo) + '</b></td></tr>'; }).join('') + '</table></div>' : '<div class="tarjeta vacio">Todavía no hay compras.</div>');
 }
@@ -920,7 +1078,7 @@ function vCatalogo() {
 const CAT_URL = 'https://fercaroyromi-hub.github.io/piri-gestion/catalogo.html';
 function cargarCat() {
   if (U.catEstado) return; U.catEstado = 'cargando';
-  fetch('/piri-stock/ml.json?v=' + Date.now()).then(r => r.json()).then(j => {
+  fetch('../ml.json?v=' + Date.now()).then(r => r.json()).then(j => {
     const g = {}, L = [];
     (j.items || []).forEach(x => { if (!x || !x.id || !x.nombre) return; const k = x.cat + '|' + x.nombre; if (!g[k]) { g[k] = { id:String(x.id), nombre:String(x.nombre), cat:String(x.cat || ''), precio:Number(x.precio) || 0, foto:/^https:\/\//.test((x.fotos || [])[0] || '') ? x.fotos[0] : '', n:0 }; L.push(g[k]); } g[k].n++; });
     U.cat = L; U.catEstado = 'ok'; if (U.ruta === 'catalogo') pintar();
@@ -950,7 +1108,7 @@ function vMas() {
     + '<h2>Apariencia</h2><div class="seg">' + [['cobre', 'Cobre'], ['color', 'Color'], ['piri', 'Pirí'], ['noche', 'Noche'], ['clasico', 'Clásico']].map(o => '<button class="chip" data-a="piel" data-k="' + o[0] + '" aria-pressed="' + (U.piel === o[0]) + '">' + o[1] + '</button>').join('') + '</div>'
     + '<h2>Seguridad</h2><p class="sub" style="font-size:14px">' + (hayCandado() ? 'La app pide tu PIN cada vez que la abrís.' : 'Ponele un PIN a la app: un solo PIN para entrar a todo.') + '</p><div class="btns"><button class="btn sec" data-a="candado">' + (hayCandado() ? 'Cambiar PIN' : 'Poner PIN') + '</button>' + (hayCandado() ? '<button class="btn sec" data-a="candado-quitar">Quitar PIN</button>' : '') + '</div>'
     + '<h2>Datos</h2><div class="seg"><button class="chip" data-a="modo" data-k="prueba" aria-pressed="' + !U.real + '">De prueba</button><button class="chip" data-a="modo" data-k="real" aria-pressed="' + !!U.real + '">Reales</button></div>'
-    + (U.real ? '<p class="sub" style="font-size:14px">Conectada a tus planillas de Pirí Ventas y Pirí Stock: las ventas que cargás acá se guardan ahí y descuentan el stock solas. Última lectura: ' + horaDe(DB.cuando) + '.</p><div class="btns"><button class="btn sec" data-a="refrescar">' + ico(I.reinicio, 18) + 'Actualizar ahora</button></div>'
+    + (U.real ? '<p class="sub" style="font-size:14px">Conectada a tus planillas de Pirí Ventas y Pirí Stock: los pedidos que cargás acá se guardan ahí y descuentan el stock solos. Última lectura: ' + horaDe(DB.cuando) + '.</p><div class="btns"><button class="btn sec" data-a="refrescar">' + ico(I.reinicio, 18) + 'Actualizar ahora</button></div>'
       : '<p class="sub" style="font-size:14px">Ahora ves ventas y stock ficticios. Lo que cargues queda guardado solo en este navegador, en este dispositivo.</p>')
     + '<div class="btns"><button class="btn peligro" data-a="reiniciar">' + ico(I.reinicio, 18) + 'Volver a los datos de ejemplo</button></div>';
 }
@@ -1041,7 +1199,7 @@ function abrirVenta(id, recien) {
     + (wa.length >= 8 ? '<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/598' + wa + '?text=' + encodeURIComponent(comprobante(v)) + '">Enviar por WhatsApp</a>' : '') + '</div>'
     + '<div class="btns">' + (v.estado !== 'entregado' ? '<button class="btn sec chico" data-a="estado" data-id="' + v.id + '" data-e="' + (v.estado === 'prep' ? 'listo' : 'entregado') + '">' + (v.estado === 'prep' ? 'Marcar listo' : 'Entregar') + '</button>' : '<button class="btn sec chico" data-a="estado" data-id="' + v.id + '" data-e="listo">Deshacer entrega</button>')
     + '<button class="btn sec chico" data-a="cobrar" data-id="' + v.id + '">' + (v.cobrado ? 'Marcar sin cobrar' : 'Marcar cobrado') + '</button>'
-    + '<button class="btn peligro chico" data-a="anular" data-id="' + v.id + '">Anular venta</button></div>');
+    + '<button class="btn peligro chico" data-a="anular" data-id="' + v.id + '">Anular pedido</button></div>');
 }
 function galeria(p) {
   const vistos = {}, L = p.variantes.filter(v => { const f = idFoto(v.foto); if (!f || vistos[f]) return false; vistos[f] = 1; return true; });
@@ -1056,6 +1214,7 @@ function abrirProd(id) {
     + '<div class="resumen"><div><strong>' + fmt(p.precio) + '</strong><span>precio</span></div><div><strong>' + fmt(p.costo) + '</strong><span>costo promedio</span></div><div><strong>' + (p.precio ? Math.round((p.precio - p.costo) / p.precio * 100) : 0) + ' %</strong><span>margen</span></div></div>'
     + '<div class="tarjeta">' + p.variantes.map(v => { const r = reservado(p.id, v.color); return '<div class="var"><div><div class="n"><span class="punto" style="background:' + tono(v.color) + '"></span>' + esc(v.color) + ' ' + etq(estadoVar(p, v)) + '</div><div class="sub">' + v.stock + ' en mano · ' + r + ' reservadas · ' + (v.stock - r) + ' disponibles</div></div>'
       + '<div class="pasos"><button class="pm" data-a="aj" data-id="' + p.id + '" data-c="' + esc(v.color) + '" data-d="-1" aria-label="Restar una unidad de ' + esc(v.color) + '"' + (v.stock - r <= 0 ? ' disabled' : '') + '>' + ico(I.menos, 18) + '</button><output>' + v.stock + '</output><button class="pm mas" data-a="aj" data-id="' + p.id + '" data-c="' + esc(v.color) + '" data-d="1" aria-label="Sumar una unidad de ' + esc(v.color) + '">' + ico(I.mas, 18) + '</button></div></div>'; }).join('') + '</div>'
+    + (U.real ? '<p class="nota">Para corregir el conteo o sumar mercadería usá Pirí Stock por ahora. Muy pronto también desde acá.</p>' : '')
     + '<p class="sub solo-prueba">Los botones + y − corrigen el conteo. Para mercadería nueva usá Registrar compra, así se actualiza el costo.</p>'
     + '<div class="tarjeta solo-prueba" style="padding:12px;display:flex;flex-direction:column;gap:10px"><b>Agregar un color</b><span class="sub">Tocá uno y queda agregado a este producto.</span><div class="seg">' + ['Negro','Blanco','Rosa','Celeste','Menta','Gris','Verde','Azul','Rojo','Lila','Beige','Acero'].filter(c => !p.variantes.some(v => v.color.toLowerCase() === c.toLowerCase())).map(c => '<button class="chip nuevo" data-a="color-add" data-id="' + p.id + '" data-c="' + c + '"><span class="punto" style="background:' + tono(c) + '"></span>' + c + '</button>').join('') + '</div>'
     + '<div class="fila-color"><div class="campo"><label for="e-color">Otro color</label><input id="e-color" placeholder="Ej. Bordó"></div><div class="campo"><label for="e-cant">Unidades</label><input id="e-cant" type="number" inputmode="numeric" min="0" value="0"></div><button class="btn chico" data-a="color-add" data-id="' + p.id + '">Agregar</button></div><span class="aviso" id="err-color" hidden></span></div>'
@@ -1120,15 +1279,18 @@ document.addEventListener('click', e => {
     case 'cd-volver': trabar(); break;
     case 'cd-borrar': borrarCandado(); break;
     case 'modo': if (d.k === 'real') conectarReal(false); else { U.real = false; lsSet('piri.gestion.modo', 'prueba'); cargar(); deshacer = null; pintar(); toast('Viendo datos de prueba'); } break;
-    case 'refrescar': conectarReal(false); break;
+    case 'refrescar': conectarReal(false); cargarML(true); break;
     case 'pins-ok': { const v = $('#pin-v').value.trim(), st = $('#pin-s').value.trim(); if (!v || !st) { $('#err-pin').textContent = 'Escribí los dos PIN.'; $('#err-pin').hidden = false; break; } lsSet('piri.gestion.pins', JSON.stringify({ v:v, s:st })); cerrar(); conectarReal(false); break; }
     case 'volver': if (U.ruta === 'nueva' && U.B && U.B.paso > 1) { U.B.paso--; pintar(); window.scrollTo(0, 0); } else { if (U.ruta === 'nueva') U.B = null; ir('inicio'); } break;
     case 'ir-pend': U.sub = 'pedidos'; U.fped = 'pend'; U.qped = ''; ir('ventas'); break;
     case 'ir-cobrar': U.sub = 'pedidos'; U.fped = 'cobrar'; U.qped = ''; ir('ventas'); break;
     case 'ir-pedidos': U.sub = 'pedidos'; ir('ventas'); break;
-    case 'ir-informe': U.sub = 'informe'; ir('ventas'); break;
+    case 'ir-informe': U.sub = 'informe'; U.rtab = U.rtab || 'todo'; ir('resultados'); break;
     case 'ir-reponer': U.fst = 'rep'; U.qst = ''; ir('productos'); break;
     case 'ir-tab': ir(d.r); break;
+    case 'rtab': U.rtab = d.k; pintar(); break;
+    case 'ir-ml': U.rtab = 'ml'; U.sub = 'informe'; ir('resultados'); break;
+    case 'ml-refrescar': cargarML(true); toast('Buscando ventas de Mercado Libre…'); break;
     case 'ayuda-ok': lsSet('piri.gestion.ayuda', 'no'); pintar(); break;
     case 'ayuda-ver': lsSet('piri.gestion.ayuda', ''); ir('inicio'); break;
     case 'ir-compras': ir('compras'); break;
@@ -1141,7 +1303,7 @@ document.addEventListener('click', e => {
     case 'prod': abrirProd(d.id); break;
     case 'estado': if (U.real) { const v = DB.ventas.find(x => x.id === d.id); if (v) accionReal({ action:'estado', id:v.id, campo:'estado', valor:EST_V[d.e] }, 'Pedido ' + v.n + ': ' + EST[d.e].toLowerCase()); break; } else { const v = DB.ventas.find(x => x.id === d.id); if (v) { cambiarEstado(v, d.e); tras('Pedido ' + v.n + ': ' + EST[d.e].toLowerCase()); } break; }
     case 'cobrar': if (U.real) { const v = DB.ventas.find(x => x.id === d.id); if (v) accionReal({ action:'estado', id:v.id, campo:'cobrado', valor:!v.cobrado }, 'Pedido ' + v.n + (v.cobrado ? ' sin cobrar' : ' cobrado')); break; } else { const v = DB.ventas.find(x => x.id === d.id); if (v) { foto(); v.cobrado = !v.cobrado; if (!v.cobrado) v.pago = ''; tras('Pedido ' + v.n + (v.cobrado ? ' cobrado' : ' sin cobrar')); } break; }
-    case 'anular': U.anular = d.id; confirmar('¿Anular esta venta?', 'Se quita del informe. Si ya estaba entregada, las unidades vuelven al stock.', 'anular-si', 'Anular venta'); break;
+    case 'anular': U.anular = d.id; confirmar('¿Anular este pedido?', 'Se quita del informe. Si ya estaba entregada, las unidades vuelven al stock.', 'anular-si', 'Anular pedido'); break;
     case 'anular-si': if (U.real) { const v = DB.ventas.find(x => x.id === U.anular); if (v) { cerrar(); accionReal({ action:'estado', id:v.id, campo:'estado', valor:'Anulado' }, 'Pedido ' + v.n + ' anulado: el stock vuelve solo'); } break; } else { const v = DB.ventas.find(x => x.id === U.anular); if (v) { foto(); if (v.estado === 'entregado') cambiarEstado(v, 'prep', true); DB.ventas = DB.ventas.filter(x => x !== v); cerrar(); tras('Pedido ' + v.n + ' anulado'); } break; }
     case 'copiar-comp': { const v = DB.ventas.find(x => x.id === d.id); if (v) copiar(comprobante(v), 'Comprobante copiado'); break; }
     case 'copiar-cat': copiar(textoCatalogo(), 'Catálogo copiado'); break;
