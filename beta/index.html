@@ -208,6 +208,7 @@ nav.inf a.nueva .et-nueva{position:absolute;bottom:-17px;left:50%;transform:tran
 nav.inf{padding-bottom:12px}
 .tabs-prod{margin-top:-4px}
 .tabs-prod .chip{padding:0 11px}
+.resumen strong.corto{font-family:var(--sans);font-size:15px;font-weight:700;line-height:1.2;padding-top:4px}
 :root[data-piel="color"] .tarea .icono{border-radius:999px;color:#fff!important}
 :root[data-piel="color"] .tarea.t-turq .icono{background:#12B5A6} :root[data-piel="color"] .tarea.t-oro .icono{background:#FFB938} :root[data-piel="color"] .tarea.t-coral .icono{background:#FF6B57}
 :root[data-piel="color"] .tarea .cuenta,:root[data-piel="cobre"] .tarea .cuenta{font-weight:400}
@@ -1070,7 +1071,7 @@ function vDesechos() {
   const barras = (o) => { const ks = Object.keys(o).sort((a, b) => o[b] - o[a]), mx = ks.length ? o[ks[0]] : 1; return '<div class="tarjeta rank">' + ks.slice(0, 6).map(k => '<div class="r"><span>' + esc(k) + '</span><b class="num">' + pl(o[k], 'unidad', 'unidades') + '</b><span class="barra"><i style="width:' + Math.round(o[k] / mx * 100) + '%"></i></span></div>').join('') + '</div>'; };
   return '<div class="fila-tit"><div><p class="ceja">Productos</p><h1>Desechados</h1></div><button class="btn chico sec" data-a="desechar">' + ico(I.mas, 16) + 'Desechar</button></div>' + tabsProd('desechos')
     + '<p class="sub" style="font-size:14px">Lo que se estropeó: error de grabado, vino fallado o se rompió. Cada unidad desechada se descuenta sola del stock.</p>'
-    + '<div class="resumen"><div><strong class="num">' + u + '</strong><span>unidades en ' + anio + '</span></div><div><strong class="num">' + fmt(Math.round(plata)) + '</strong><span>perdido a costo</span></div><div><strong>' + (Object.keys(porM).length ? esc(Object.keys(porM).sort((a, b) => porM[b] - porM[a])[0]) : '—') + '</strong><span>motivo más común</span></div></div>'
+    + '<div class="resumen"><div><strong class="num">' + u + '</strong><span>unidades en ' + anio + '</span></div><div><strong class="num">' + fmt(Math.round(plata)) + '</strong><span>perdido a costo</span></div><div><strong class="corto">' + (Object.keys(porM).length ? esc(Object.keys(porM).sort((a, b) => porM[b] - porM[a])[0]) : '—') + '</strong><span>motivo más común</span></div></div>'
     + (La.length ? '<h2>Por motivo</h2>' + barras(porM) + '<h2>Qué se estropea más</h2>' + barras(porP) : '')
     + '<h2>Últimos desechos</h2>' + (L.length ? '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + L.slice(0, 30).map(m => { const p = P(m.pid), d = detalleDe(m.nota); return '<tr><td><b>' + esc(p ? p.nombre : 'Producto') + (m.color && m.color !== 'Único' ? ' · ' + esc(m.color) : '') + '</b><br><span class="sub">' + fcorta(m.fecha) + '/' + m.fecha.slice(2, 4) + ' · ' + esc(motivoDe(m.nota)) + (d ? ' · ' + esc(d) : '') + (m.quien ? ' · ' + esc(m.quien) : '') + '</span></td><td class="num"><b>−' + Math.abs(m.cant) + '</b><br><span class="sub">' + fmt(Math.round(Math.abs(m.cant) * costoProd(m.pid))) + '</span></td></tr>'; }).join('') + '</table></div>' : '<div class="tarjeta vacio">Todavía no desechaste nada. Si algo se estropea, tocá <b>Desechar</b>.</div>');
 }
