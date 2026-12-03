@@ -106,6 +106,84 @@
 :root[data-piel="cobre"] #candado{background:radial-gradient(90% 50% at 50% 0,rgba(201,139,94,.22),rgba(13,12,11,0) 70%),var(--fondo)}
 :root[data-piel="cobre"] #candado img{box-shadow:0 0 0 1px rgba(226,176,138,.55),0 14px 40px rgba(0,0,0,.6)}
 :root[data-piel="cobre"] .foto{background:linear-gradient(160deg,#F3E9DC,#DCC8AF);box-shadow:0 0 0 1px rgba(226,176,138,.35)}
+
+/* ===== Apariencia "Color": los colores del logo de Pirí (turquesa, coral, dorado, rosa) y otras formas para los datos ===== */
+:root[data-piel="color"]{
+  color-scheme:light;
+  --fondo:#FFF8F1; --tarjeta:#FFFFFF; --borde:#F1E4D6; --borde2:#E2CFBB;
+  --tinta:#1D1B2C; --suave:#6B6577; --pri:#1D1B2C; --sobre-pri:#FFFFFF;
+  --verde:#0FA597; --verde-tinta:#0A7F74; --verde-fondo:#DDF6F2; --verde-solido:#12B5A6; --vivo:#12B5A6;
+  --acento:#FF6B57; --rojo-solido:#F0503C; --rojo-tinta:#C93A28; --rojo-fondo:#FFE5DF;
+  --oro:#FFB938; --oro-tinta:#9A6400; --oro-fondo:#FFF1D1;
+  --rosa:#FF8FB1; --violeta:#7C6CF2;
+  --hero-a:#12B5A6; --hero-b:#2A7DE1; --foto:#FFF1E4; --barra0:#F1E4D6;
+  --arco:linear-gradient(120deg,#FF6B57,#FF8FB1 45%,#FFB938);
+  --sombra:0 10px 28px rgba(255,107,87,.10),0 2px 6px rgba(29,27,44,.05);
+}
+:root[data-piel="color"] body,:root[data-piel="color"] .app{background:radial-gradient(60% 30% at 100% 0,rgba(255,143,177,.22),rgba(255,143,177,0) 70%),radial-gradient(60% 30% at 0 8%,rgba(18,181,166,.16),rgba(18,181,166,0) 70%),var(--fondo);background-attachment:fixed}
+:root[data-piel="color"] .cab{background:rgba(255,248,241,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+:root[data-piel="color"] .cab .tit em{background:var(--arco);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
+:root[data-piel="color"] h1{font-family:var(--sans);font-weight:800;font-size:32px;letter-spacing:-.035em}
+:root[data-piel="color"] h2{font-family:var(--sans);font-weight:800;font-size:19px;letter-spacing:-.02em}
+:root[data-piel="color"] .ceja{color:var(--acento)}
+:root[data-piel="color"] .tarjeta,:root[data-piel="color"] .kpi{border-radius:26px;border-color:transparent}
+:root[data-piel="color"] .hero{border-radius:32px;background:radial-gradient(60% 80% at 100% 0,rgba(255,185,56,.55),rgba(255,185,56,0) 60%),radial-gradient(60% 70% at 0 100%,rgba(255,143,177,.55),rgba(255,143,177,0) 60%),linear-gradient(135deg,var(--hero-a),var(--hero-b) 70%,var(--violeta))}
+:root[data-piel="color"] .hero>strong,:root[data-piel="color"] .tile strong,:root[data-piel="color"] .fprod .der .grande,:root[data-piel="color"] .pie .tot strong,:root[data-piel="color"] .resumen strong,:root[data-piel="color"] .ped .cabp .grande{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
+:root[data-piel="color"] .resumen{border-radius:28px;background:linear-gradient(135deg,#FF6B57,#FF8FB1 55%,#FFB938)}
+:root[data-piel="color"] .tile{border:0;border-radius:28px;color:#fff;box-shadow:0 12px 26px rgba(0,0,0,.10)}
+:root[data-piel="color"] .tile .ti{background:rgba(255,255,255,.25)!important;color:#fff!important;border-radius:999px}
+:root[data-piel="color"] .tile span:last-child{color:rgba(255,255,255,.9)}
+:root[data-piel="color"] .t-turq{background:linear-gradient(150deg,#19C3B3,#0E8F86)}
+:root[data-piel="color"] .t-oro{background:linear-gradient(150deg,#FFC24B,#F59B12)}
+:root[data-piel="color"] .t-coral{background:linear-gradient(150deg,#FF7E6B,#F0503C)}
+:root[data-piel="color"] .btn{background:var(--arco);border-color:transparent;color:#fff;border-radius:999px;box-shadow:0 8px 20px rgba(255,107,87,.3)}
+:root[data-piel="color"] .btn.sec{background:#fff;color:var(--tinta);border-color:var(--borde2);box-shadow:none}
+:root[data-piel="color"] .btn.peligro{background:#fff;color:var(--rojo-tinta);border-color:var(--rojo-tinta);box-shadow:none}
+:root[data-piel="color"] .chip[aria-pressed="true"]{background:var(--verde-solido);border-color:var(--verde-solido);color:#fff}
+:root[data-piel="color"] .pm{border-radius:999px}
+:root[data-piel="color"] .pm.mas{background:var(--acento);border-color:var(--acento)}
+:root[data-piel="color"] .prod.en{border:2px solid var(--acento)}
+:root[data-piel="color"] .campo input,:root[data-piel="color"] .campo select,:root[data-piel="color"] .campo textarea,:root[data-piel="color"] .buscar{border-radius:18px}
+:root[data-piel="color"] nav.inf{border-radius:999px;border-color:transparent;box-shadow:0 14px 36px rgba(29,27,44,.16)}
+:root[data-piel="color"] nav.inf a{border-radius:999px}
+:root[data-piel="color"] nav.inf a[aria-current="page"]{color:#fff;background:var(--tinta)}
+:root[data-piel="color"] nav.inf a.nueva{background:var(--arco);box-shadow:0 10px 22px rgba(255,107,87,.45)}
+:root[data-piel="color"] .stepper .on::before{background:var(--arco)}
+:root[data-piel="color"] .foto{border-radius:999px}
+:root[data-piel="color"] .rapido{border-color:transparent;border-radius:24px}
+:root[data-piel="color"] .rapido .icono{border-radius:999px;color:#fff}
+:root[data-piel="color"] .rapidos>:nth-child(2) .icono{background:#12B5A6} :root[data-piel="color"] .rapidos>:nth-child(3) .icono{background:#7C6CF2}
+:root[data-piel="color"] .rapidos>:nth-child(4) .icono{background:#FF8FB1} :root[data-piel="color"] .rapidos>:nth-child(5) .icono{background:#FFB938}
+:root[data-piel="color"] .rapido.prin{background:var(--tinta);color:#fff} :root[data-piel="color"] .rapido.prin .sub{color:rgba(255,255,255,.75)}
+:root[data-piel="color"] .rapido.prin .icono{background:var(--arco)}
+/* Formas nuevas de los datos (solo en "Color") */
+.anillo-h{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:10px;align-items:center}
+.anillo{position:relative;width:118px;height:118px}
+.anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anillo .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.05}
+.anillo .c b{font-size:26px;font-weight:800;letter-spacing:-.03em}
+.anillo .c span{font-size:11px;opacity:.9}
+.dona{padding:16px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
+.dona .anillo{width:132px;height:132px}
+.dona .ley{display:flex;flex-direction:column;gap:10px}
+.dona .ley div{display:grid;grid-template-columns:12px minmax(0,1fr);gap:2px 8px;align-items:center}
+.dona .ley i{width:12px;height:12px;border-radius:4px}
+.dona .ley b{font-size:17px;font-weight:800;grid-column:2;font-variant-numeric:tabular-nums}
+.dona .ley span{font-size:12px;color:var(--suave)}
+.pildoras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pildora{border-radius:26px;padding:14px 16px;color:#fff;display:flex;flex-direction:column;gap:4px;box-shadow:0 12px 26px rgba(0,0,0,.10)}
+.pildora span{font-size:12px;font-weight:700;opacity:.92;text-transform:uppercase;letter-spacing:.08em}
+.pildora strong{font-size:24px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pildora .med{height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:4px}
+.pildora .med i{display:block;height:100%;border-radius:99px;background:#fff}
+.curva{padding:14px 12px 10px;display:flex;flex-direction:column;gap:6px}
+.curva svg{width:100%;height:130px;display:block;overflow:visible}
+.curva .meses{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.curva .meses button{background:none;border:0;padding:6px 0;font-size:11px;color:var(--suave);border-radius:10px;min-height:32px}
+.curva .meses button.sel{background:var(--oro-fondo);color:var(--tinta);font-weight:800}
+.curva .meses button.hoy{color:var(--acento);font-weight:800}
+.colbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--barra0);margin-top:4px;gap:2px}
+.colbar i{display:block;height:100%;min-width:6px}
 /* Accesos rápidos (todas las apariencias) */
 .rapidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .rapido{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;text-align:left;text-decoration:none;color:var(--tinta);background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;box-shadow:var(--sombra)}
@@ -622,12 +700,50 @@ function pintarCab() {
 }
 
 /* ============ Piezas ============ */
+
+/* ============ Formas de los datos de la apariencia "Color" ============ */
+const esColor = () => U.piel === 'color';
+function anilloSvg(pct, colores, grosor, fondo) {
+  const r = 42, c = 2 * Math.PI * r; let off = 0, segs = '';
+  colores.forEach((s, i) => { const l = Math.max(0, Math.min(1, s.p)) * c; if (l > 0) segs += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + s.c + '" stroke-width="' + grosor + '" stroke-linecap="round" stroke-dasharray="' + Math.max(0.01, l - (colores.length > 1 ? 3 : 0)).toFixed(2) + ' ' + c.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>'; off += l; });
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + fondo + '" stroke-width="' + grosor + '"/>' + segs + '</svg>';
+}
+function kpisColor(r) {
+  const t = r.cobrado + r.porCobrar, pc = t ? Math.round(r.cobrado / t * 100) : 0;
+  return '<div class="tarjeta dona"><div class="anillo">' + anilloSvg(0, [{ p:t ? r.cobrado / t : 0, c:'#12B5A6' }, { p:t ? r.porCobrar / t : 0, c:'#FF6B57' }], 12, '#F1E4D6') + '<div class="c"><b class="num">' + pc + ' %</b><span>cobrado</span></div></div>'
+    + '<div class="ley"><div><i style="background:#12B5A6"></i><b>' + fmt(r.cobrado) + '</b><span style="grid-column:2">Cobrado · ' + pl(r.nCob, 'pedido', 'pedidos') + '</span></div><div><i style="background:#FF6B57"></i><b>' + fmt(r.porCobrar) + '</b><span style="grid-column:2">Por cobrar · ' + pl(r.nPc, 'pedido', 'pedidos') + '</span></div></div></div>'
+    + '<div class="pildoras"><div class="pildora" style="background:linear-gradient(150deg,#7C6CF2,#5A49D6)"><span>Vendido</span><strong>' + fmt(r.vendido) + '</strong><small>' + pl(r.n, 'pedido', 'pedidos') + '</small></div>'
+    + '<div class="pildora" style="background:linear-gradient(150deg,#FFC24B,#F59B12)"><span>Ganancia</span><strong>' + fmt(r.ganancia) + '</strong><div class="med" title="Margen"><i style="width:' + Math.max(0, Math.min(100, r.margen)) + '%"></i></div><small>Margen ' + r.margen + ' %</small></div></div>';
+}
+function graficoColor(F) {
+  const tot = Array(12).fill(0);
+  for (const v of filtrar(Object.assign({}, F, { mes:'' }))) tot[Number(v.fecha.slice(5, 7)) - 1] += totalV(v);
+  const max = Math.max.apply(null, tot) || 1, hoyM = Number(F.anio) === anioHoy ? new Date().getMonth() : 11, n = Number(F.anio) === anioHoy ? hoyM + 1 : 12;
+  const X = i => (i + 0.5) / 12 * 300, Y = t => 112 - t / max * 96;
+  const pts = tot.slice(0, n).map((t, i) => [X(i), Y(t)]);
+  let d = ''; pts.forEach((p, i) => { if (!i) { d = 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1); return; } const a = pts[i - 1], cx = (a[0] + p[0]) / 2; d += ' C' + cx.toFixed(1) + ',' + a[1].toFixed(1) + ' ' + cx.toFixed(1) + ',' + p[1].toFixed(1) + ' ' + p[0].toFixed(1) + ',' + p[1].toFixed(1); });
+  const area = pts.length > 1 ? d + ' L' + pts[pts.length - 1][0].toFixed(1) + ',120 L' + pts[0][0].toFixed(1) + ',120 Z' : '';
+  const k = t => t >= 1000 ? (t / 1000).toFixed(t >= 10000 ? 0 : 1).replace('.', ',') : String(t);
+  const sel = String(F.mes) !== '' ? Number(F.mes) : -1;
+  const puntos = pts.map((p, i) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === sel ? 6 : 4) + '" fill="' + (i === sel ? '#FF6B57' : '#fff') + '" stroke="' + (i === sel ? '#fff' : '#FF6B57') + '" stroke-width="2.5"/>' + (tot[i] ? '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] - 10).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1D1B2C">' + k(tot[i]) + '</text>' : '')).join('');
+  return '<div class="tarjeta curva"><div class="fila-tit" style="padding:0 4px"><b style="font-size:13px">Ventas por mes · ' + F.anio + '</b><span class="sub">en miles de $</span></div>'
+    + '<svg viewBox="0 0 300 124" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gc" x1="0" x2="1"><stop offset="0" stop-color="#12B5A6"/><stop offset=".5" stop-color="#FF8FB1"/><stop offset="1" stop-color="#FF6B57"/></linearGradient><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8FB1" stop-opacity=".35"/><stop offset="1" stop-color="#FF8FB1" stop-opacity="0"/></linearGradient></defs>'
+    + (area ? '<path d="' + area + '" fill="url(#ga)"/><path d="' + d + '" fill="none" stroke="url(#gc)" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' : '') + puntos + '</svg>'
+    + '<div class="meses">' + MES.map((m, i) => '<button class="' + (i === sel ? 'sel' : '') + (Number(F.anio) === anioHoy && i === new Date().getMonth() ? ' hoy' : '') + '" data-a="mes" data-m="' + i + '" aria-label="' + MESL[i] + ': ' + fmt(tot[i]) + '">' + m + '</button>').join('') + '</div>'
+    + '<p class="sub" style="padding:0 4px">Tocá un mes para ver solo ese mes.</p></div>';
+}
+function barraColores(p) {
+  const t = p.variantes.reduce((s, v) => s + Math.max(0, v.stock), 0); if (!t || p.variantes.length < 2) return '';
+  return '<span class="colbar" aria-hidden="true">' + p.variantes.filter(v => v.stock > 0).map(v => '<i style="flex:' + v.stock + ';background:' + tono(v.color) + '"></i>').join('') + '</span>';
+}
 function kpis(r) {
+  if (esColor()) return kpisColor(r);
   const k = (cls, ic, et, val, sub) => '<div class="kpi"><span class="icono ' + cls + '">' + ico(ic, 18) + '</span><span class="et">' + et + '</span><strong>' + val + '</strong><span class="sub">' + sub + '</span></div>';
   return '<div class="kpis">' + k('i-verde', I.barras, 'Vendido', fmt(r.vendido), pl(r.n, 'pedido', 'pedidos')) + k('i-oro', I.tend, 'Ganancia', fmt(r.ganancia), 'Margen ' + r.margen + ' %')
     + k('i-verde', I.ok, 'Cobrado', fmt(r.cobrado), pl(r.nCob, 'pedido', 'pedidos')) + k('i-rojo', I.cobro, 'Por cobrar', fmt(r.porCobrar), pl(r.nPc, 'pedido', 'pedidos')) + '</div>';
 }
 function grafico(F) {
+  if (esColor()) return graficoColor(F);
   const tot = Array(12).fill(0);
   for (const v of filtrar(Object.assign({}, F, { mes:'' }))) tot[Number(v.fecha.slice(5, 7)) - 1] += totalV(v);
   const max = Math.max.apply(null, tot) || 1;
@@ -670,7 +786,8 @@ function vInicio() {
   const tile = (a, cls, ic, n, t, s) => '<button class="tile ' + cls + '" data-a="' + a + '"><span class="ti">' + ico(ic, 18) + '</span><strong class="num">' + n + '</strong><b>' + t + '</b><span>' + s + '</span></button>';
   return '<div><p class="ceja">' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESL[d.getMonth()] + '</p><h1>' + (h < 12 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + '</h1></div>'
     + '<div class="hero"><span class="h-et">Vendido en ' + MESL[m] + '</span><strong class="num">' + fmt(rm.vendido) + '</strong>'
-    + (delta != null ? '<span class="h-delta">' + ico(delta >= 0 ? I.sube : I.baja, 14) + Math.abs(delta) + ' % ' + (delta >= 0 ? 'más' : 'menos') + ' que en ' + MESL[m - 1] + '</span>' : '') + spark
+    + (esColor() ? '<div class="anillo-h"><div style="display:flex;flex-direction:column;gap:6px">' : '')
+    + (delta != null ? '<span class="h-delta">' + ico(delta >= 0 ? I.sube : I.baja, 14) + Math.abs(delta) + ' % ' + (delta >= 0 ? 'más' : 'menos') + ' que en ' + MESL[m - 1] + '</span>' : '') + (esColor() ? '<span style="font-size:13px;opacity:.95">' + pl(rm.n, 'pedido', 'pedidos') + ' este mes</span></div><div class="anillo">' + anilloSvg(0, [{ p:rm.margen / 100, c:'#fff' }], 11, 'rgba(255,255,255,.28)') + '<div class="c"><b class="num">' + rm.margen + ' %</b><span>de ganancia</span></div></div></div>' : spark)
     + '<div class="h-pie"><div><b class="num">' + fmt(rm.ganancia) + '</b><span>ganancia</span></div><div><b class="num">' + rm.margen + ' %</b><span>margen</span></div><div><b class="num">' + rm.n + '</b><span>' + (rm.n === 1 ? 'pedido' : 'pedidos') + '</span></div></div></div>'
     + '<div class="rapidos">'
     + '<a class="rapido prin" href="#nueva"><span class="icono">' + ico(I.mas, 22) + '</span><span><b>Nueva venta</b><span class="sub">Elegí productos y color: el stock se descuenta solo</span></span></a>'
@@ -731,7 +848,7 @@ function listaStock() {
   if (U.fst === 'ok') L = L.filter(p => estadoProd(p) === 'ok'); else if (U.fst === 'rep') L = L.filter(p => estadoProd(p) !== 'ok');
   return L.length ? L.map(p => {
     const res = p.variantes.reduce((s, v) => s + reservado(p.id, v.color), 0), faltan = p.variantes.filter(v => estadoVar(p, v) !== 'ok');
-    return '<button class="tarjeta fprod" data-a="prod" data-id="' + p.id + '">' + fotoProd(p.variantes[0] ? p.variantes[0].color : '', p.nombre, p) + '<span class="txt2"><b>' + esc(p.nombre) + '</b><span class="sub">' + p.variantes.map(v => esc(v.color) + ' ' + v.stock).join(' · ') + '</span>'
+    return '<button class="tarjeta fprod" data-a="prod" data-id="' + p.id + '">' + fotoProd(p.variantes[0] ? p.variantes[0].color : '', p.nombre, p) + '<span class="txt2"><b>' + esc(p.nombre) + '</b><span class="sub">' + p.variantes.map(v => esc(v.color) + ' ' + v.stock).join(' · ') + '</span>' + (esColor() ? barraColores(p) : '')
       + (res ? '<span class="sub" style="font-weight:600;color:var(--oro-tinta)">' + pl(res, 'reservada', 'reservadas') + ' en pedidos</span>' : '')
       + (faltan.length ? '<span class="aviso" style="font-size:12px">Reponer: ' + faltan.map(v => esc(v.color)).join(', ') + '</span>' : '') + '</span>'
       + '<span class="der"><span class="grande num">' + fisicoP(p) + '</span>' + etq(estadoProd(p)) + '</span></button>';
@@ -790,7 +907,7 @@ function vMas() {
   const f = (a, ic, t, s) => '<button class="accion" data-a="' + a + '"><span class="icono i-verde">' + ico(ic, 18) + '</span><span class="txt"><b>' + t + '</b><span class="sub">' + s + '</span></span>' + ico(I.flecha, 16) + '</button>';
   return '<div><p class="ceja">Menú</p><h1>Más</h1></div>'
     + '<div class="tarjeta">' + f('ir-pedidos', I.lista, 'Pedidos', 'Entregas, cobros y detalle de cada venta') + f('ir-compras', I.bolsa, 'Compras', 'Sumar mercadería y actualizar costos') + f('ir-catalogo', I.grilla, 'Catálogo', 'Con fotos y precios, para pasar a clientes') + '</div>'
-    + '<h2>Apariencia</h2><div class="seg">' + [['cobre', 'Cobre'], ['piri', 'Pirí'], ['noche', 'Noche'], ['clasico', 'Clásico']].map(o => '<button class="chip" data-a="piel" data-k="' + o[0] + '" aria-pressed="' + (U.piel === o[0]) + '">' + o[1] + '</button>').join('') + '</div>'
+    + '<h2>Apariencia</h2><div class="seg">' + [['cobre', 'Cobre'], ['color', 'Color'], ['piri', 'Pirí'], ['noche', 'Noche'], ['clasico', 'Clásico']].map(o => '<button class="chip" data-a="piel" data-k="' + o[0] + '" aria-pressed="' + (U.piel === o[0]) + '">' + o[1] + '</button>').join('') + '</div>'
     + '<h2>Seguridad</h2><p class="sub" style="font-size:14px">' + (hayCandado() ? 'La app pide tu PIN cada vez que la abrís.' : 'Ponele un PIN a la app: un solo PIN para entrar a todo.') + '</p><div class="btns"><button class="btn sec" data-a="candado">' + (hayCandado() ? 'Cambiar PIN' : 'Poner PIN') + '</button>' + (hayCandado() ? '<button class="btn sec" data-a="candado-quitar">Quitar PIN</button>' : '') + '</div>'
     + '<h2>Datos</h2><div class="seg"><button class="chip" data-a="modo" data-k="prueba" aria-pressed="' + !U.real + '">De prueba</button><button class="chip" data-a="modo" data-k="real" aria-pressed="' + !!U.real + '">Reales</button></div>'
     + (U.real ? '<p class="sub" style="font-size:14px">Conectada a tus planillas de Pirí Ventas y Pirí Stock: las ventas que cargás acá se guardan ahí y descuentan el stock solas. Última lectura: ' + horaDe(DB.cuando) + '.</p><div class="btns"><button class="btn sec" data-a="refrescar">' + ico(I.reinicio, 18) + 'Actualizar ahora</button></div>'
@@ -1031,7 +1148,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#capa').innerHTML) cerrar(); });
 window.addEventListener('hashchange', () => { cerrar(); pintar(); window.scrollTo(0, 0); abrirPend(); });
 try { U.piel = localStorage.getItem('piri.gestion.piel2') || 'cobre'; } catch (e) { U.piel = 'cobre'; }
-if (['cobre', 'piri', 'noche', 'clasico'].indexOf(U.piel) < 0) U.piel = 'cobre';
+if (['cobre', 'color', 'piri', 'noche', 'clasico'].indexOf(U.piel) < 0) U.piel = 'cobre';
 document.documentElement.dataset.piel = U.piel;
 cargar();
 if (lsGet('piri.gestion.modo') === 'real') { try { const c = JSON.parse(lsGet('piri.gestion.real') || 'null'); if (c && c.productos && c.ventas) { DB = c; U.real = true; } } catch (e) {} }
