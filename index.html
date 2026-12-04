@@ -777,7 +777,7 @@ function pintarCab() {
     : '<img src="' + LOGO + '" alt="Logo de Pirí"><div class="tit">Pirí <em>Gestión</em></div>' + pill + '<a class="engranaje" href="#ajustes" aria-label="Ajustes"' + (U.ruta === 'ajustes' ? ' aria-current="page"' : '') + '>' + ico(I.engranaje, 22) + '</a>';
   const a = (r, t, d) => '<a href="#' + r + '"' + (U.ruta === r || (r === 'productos' && ['compras', 'catalogo', 'desechos'].indexOf(U.ruta) >= 0) ? ' aria-current="page"' : '') + '>' + ico(d, 22) + t + '</a>';
   $('#nav').style.display = U.ruta === 'nueva' ? 'none' : '';
-  $('#nav').innerHTML = a('inicio','Inicio',I.casa) + a('pedidos','Pedidos',I.lista) + '<a class="nueva" href="#nueva" aria-label="Nuevo pedido">' + ico(I.mas, 24) + '<span class="et-nueva">Nuevo</span></a>' + a('productos','Productos',I.caja) + a('resultados','Resultados',I.barras);
+  $('#nav').innerHTML = a('inicio','Inicio',I.casa) + a('pedidos','Pedidos',I.lista) + '<a class="nueva" href="#nueva" aria-label="Nuevo pedido">' + ico(I.mas, 24) + '<span class="et-nueva">Nuevo</span></a>' + a('productos','Stock',I.caja) + a('resultados','Resultados',I.barras);
 }
 
 /* ============ Piezas ============ */
@@ -856,6 +856,10 @@ function tarjetaPedido(v) {
 }
 
 /* ============ Vistas ============ */
+function stockInicio() {
+  const un = DB.productos.filter(p => !p.kit).reduce((s, p) => s + fisicoP(p), 0), rep = DB.productos.filter(p => !p.kit && estadoProd(p) !== 'ok').length;
+  return '<button class="tarjeta mlmes" data-a="ir-tab" data-r="productos"><span class="icono" style="background:var(--verde-fondo);color:var(--verde-tinta)">' + ico(I.caja, 18) + '</span><span class="txt"><b>Stock: ' + pl(un, 'unidad', 'unidades') + '</b><span class="sub">' + (rep ? pl(rep, 'producto para reponer', 'productos para reponer') : 'Nada para reponer') + (U.real ? ' · datos reales' : ' · ejemplo') + '</span></span>' + ico(I.flecha, 16) + '</button>';
+}
 function mlMesInicio() {
   cargarML(false); if (!U.ml) return '';
   const d = new Date(), r = mlResumen(mlFiltrar({ anio:anioHoy, mes:d.getMonth() }));
@@ -864,7 +868,7 @@ function mlMesInicio() {
 function ayudaInicio() {
   if (lsGet('piri.gestion.ayuda') === 'no') return '';
   const l = (ic, t, s) => '<li><span class="icono">' + ico(ic, 16) + '</span><span><b>' + t + '</b> ' + s + '</span></li>';
-  return '<div class="tarjeta ayuda"><b class="ay-t">Así se usa Pirí Gestión</b><ul>' + l(I.mas, 'Nuevo', '(el botón del medio): cuando vendés algo.') + l(I.lista, 'Pedidos:', 'lo vendido que falta entregar o cobrar.') + l(I.caja, 'Productos:', 'el stock, el catálogo, las compras y lo que se estropeó.') + l(I.barras, 'Resultados:', 'cuánto vendiste y ganaste, también en Mercado Libre.') + '</ul><button class="btn sec chico" data-a="ayuda-ok">Entendido</button></div>';
+  return '<div class="tarjeta ayuda"><b class="ay-t">Así se usa Pirí Gestión</b><ul>' + l(I.mas, 'Nuevo', '(el botón del medio): cuando vendés algo.') + l(I.lista, 'Pedidos:', 'lo vendido que falta entregar o cobrar.') + l(I.caja, 'Stock:', 'cuánto tenés de cada producto, el catálogo, las compras y lo que se estropeó.') + l(I.barras, 'Resultados:', 'cuánto vendiste y ganaste, también en Mercado Libre.') + '</ul><button class="btn sec chico" data-a="ayuda-ok">Entendido</button></div>';
 }
 function vInicio() {
   const d = new Date(), m = d.getMonth(), h = d.getHours(), pend = DB.ventas.filter(v => v.estado !== 'entregado'), pc = DB.ventas.filter(v => !v.cobrado), rep = aReponer();
@@ -885,6 +889,7 @@ function vInicio() {
     + ayudaInicio()
     + '<a class="rapido prin" href="#nueva"><span class="icono">' + ico(I.mas, 22) + '</span><span><b>Nuevo pedido</b><span class="sub">Cuando vendés algo: elegís producto y color, y el stock se descuenta solo</span></span></a>'
     + '<h2>Para hacer hoy</h2>' + (tareas.length ? '<div class="tarjeta tareas">' + tareas.join('') + '</div>' : '<div class="tarjeta vacio">Todo al día: no hay pedidos para entregar ni cobrar.</div>')
+    + '<h2>Tu stock</h2>' + stockInicio()
     + '<div class="fila-tit"><h2>Este mes</h2><button class="enlace" data-a="ir-informe">Ver resultados</button></div>'
     + '<div class="hero"><span class="h-et">Pedidos directos · ' + MESL[m] + '</span><strong class="num">' + fmt(rm.vendido) + '</strong>'
     + (esColor() ? '<div class="anillo-h"><div style="display:flex;flex-direction:column;gap:6px">' : '')
@@ -1087,7 +1092,7 @@ function vDesechos() {
   const porM = {}; La.forEach(m => { const k = motivoDe(m.nota); porM[k] = (porM[k] || 0) + Math.abs(m.cant); });
   const porP = {}; La.forEach(m => { const p = P(m.pid), k = (p ? p.nombre : 'Producto') + (m.color && m.color !== 'Único' ? ' · ' + m.color : ''); porP[k] = (porP[k] || 0) + Math.abs(m.cant); });
   const barras = (o) => { const ks = Object.keys(o).sort((a, b) => o[b] - o[a]), mx = ks.length ? o[ks[0]] : 1; return '<div class="tarjeta rank">' + ks.slice(0, 6).map(k => '<div class="r"><span>' + esc(k) + '</span><b class="num">' + pl(o[k], 'unidad', 'unidades') + '</b><span class="barra"><i style="width:' + Math.round(o[k] / mx * 100) + '%"></i></span></div>').join('') + '</div>'; };
-  return '<div class="fila-tit"><div><p class="ceja">Productos</p><h1>Desechados</h1></div><button class="btn chico sec" data-a="desechar">' + ico(I.mas, 16) + 'Desechar</button></div>' + tabsProd('desechos')
+  return '<div class="fila-tit"><div><p class="ceja">Stock</p><h1>Desechados</h1></div><button class="btn chico sec" data-a="desechar">' + ico(I.mas, 16) + 'Desechar</button></div>' + tabsProd('desechos')
     + '<p class="sub" style="font-size:14px">Lo que se estropeó: error de grabado, vino fallado o se rompió. Cada unidad desechada se descuenta sola del stock.</p>'
     + '<div class="resumen"><div><strong class="num">' + u + '</strong><span>unidades en ' + anio + '</span></div><div><strong class="num">' + fmt(Math.round(plata)) + '</strong><span>perdido a costo</span></div><div><strong class="corto">' + (Object.keys(porM).length ? esc(Object.keys(porM).sort((a, b) => porM[b] - porM[a])[0]) : '—') + '</strong><span>motivo más común</span></div></div>'
     + (La.length ? '<h2>Por motivo</h2>' + barras(porM) + '<h2>Qué se estropea más</h2>' + barras(porP) : '')
@@ -1128,7 +1133,7 @@ function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab"
 function vStock() {
   const un = DB.productos.reduce((s, p) => s + fisicoP(p), 0), val = DB.productos.reduce((s, p) => s + fisicoP(p) * p.costo, 0), rep = DB.productos.filter(p => estadoProd(p) !== 'ok').length;
   const c = (k, t, n) => '<button class="chip" data-a="fst" data-k="' + k + '" aria-pressed="' + (U.fst === k) + '">' + t + ' · ' + n + '</button>';
-  return '<div class="fila-tit"><div><p class="ceja">Productos</p><h1>Stock</h1></div><button class="btn chico sec" data-a="nuevo-prod">' + ico(I.mas, 16) + 'Producto</button></div>' + tabsProd('productos') + '<p class="sub" style="font-size:14px">Cuántas unidades tenés de cada producto y color. Tocá uno para ver el detalle.</p>'
+  return '<div class="fila-tit"><div><p class="ceja">' + (U.real ? 'Datos reales · Pirí Stock' : 'Datos de prueba') + '</p><h1>Stock</h1></div><button class="btn chico sec" data-a="nuevo-prod">' + ico(I.mas, 16) + 'Producto</button></div>' + tabsProd('productos') + '<p class="sub" style="font-size:14px">Cuántas unidades tenés de cada producto y color' + (U.real ? ', leído de tu planilla a las ' + horaDe(DB.cuando) : '') + '. Tocá uno para ver el detalle.</p>'
     + '<div class="resumen"><div><strong>' + un + '</strong><span>unidades</span></div><div><strong>' + fmt(val) + '</strong><span>valor a costo</span></div><div><strong>' + rep + '</strong><span>a reponer</span></div></div>'
     + '<input class="buscar" id="qst" type="search" aria-label="Buscar producto o color" placeholder="Buscar producto o color" value="' + esc(U.qst) + '">'
     + '<div class="seg">' + c('todos', 'Todos', DB.productos.length) + c('ok', 'Disponibles', DB.productos.length - rep) + c('rep', 'Reponer', rep) + '</div>'
@@ -1137,14 +1142,14 @@ function vStock() {
 }
 function vCompras() {
   const L = DB.compras.slice().reverse();
-  return '<div><p class="ceja">Productos</p><h1>Compras</h1></div>' + tabsProd('compras') + (U.real ? '<p class="nota">Por ahora las compras y facturas se cargan en Pirí Stock; acá ves las últimas. Muy pronto se cargan también desde acá.</p><div class="btns"><a class="btn sec" href="https://piri-stock.pages.dev/" target="_blank" rel="noopener">Abrir Pirí Stock</a></div>' : '') + '<p class="sub" style="font-size:14px">Cada compra suma unidades al stock y recalcula el costo promedio del producto.</p>'
+  return '<div><p class="ceja">Stock</p><h1>Compras</h1></div>' + tabsProd('compras') + (U.real ? '<p class="nota">Por ahora las compras y facturas se cargan en Pirí Stock; acá ves las últimas. Muy pronto se cargan también desde acá.</p><div class="btns"><a class="btn sec" href="https://piri-stock.pages.dev/" target="_blank" rel="noopener">Abrir Pirí Stock</a></div>' : '') + '<p class="sub" style="font-size:14px">Cada compra suma unidades al stock y recalcula el costo promedio del producto.</p>'
     + '<div class="btns"><button class="btn" data-a="nueva-compra">' + ico(I.mas, 18) + 'Registrar compra</button></div>'
     + (L.length ? '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + L.map(c => { const p = P(c.pid); return '<tr><td><b>' + esc(p ? p.nombre : 'Producto eliminado') + ' · ' + esc(c.color) + '</b><br><span class="sub">' + fcorta(c.fecha) + ' · ' + esc(c.proveedor || 'Sin proveedor') + ' · ' + c.cant + ' × ' + fmt(c.costo) + '</span></td><td class="num"><b>' + fmt(c.cant * c.costo) + '</b></td></tr>'; }).join('') + '</table></div>' : '<div class="tarjeta vacio">Todavía no hay compras.</div>');
 }
 function textoCatalogo() { return 'Pirí · Diseño Láser\nCatálogo\n\n' + DB.productos.filter(p => dispP(p) > 0).map(p => '• ' + p.nombre + ' — ' + fmt(p.precio) + '\n  Colores: ' + p.variantes.filter(v => disp(p, v) > 0).map(v => v.color).join(', ')).join('\n'); }
 function vCatalogo() {
   cargarCat(); if (U.catEstado !== 'error') return vCatalogoReal();
-  return '<div><p class="ceja">Productos</p><h1>Catálogo</h1></div>' + tabsProd('catalogo') + '<p class="sub" style="font-size:14px">Solo aparecen los productos y colores con unidades disponibles.</p>'
+  return '<div><p class="ceja">Stock</p><h1>Catálogo</h1></div>' + tabsProd('catalogo') + '<p class="sub" style="font-size:14px">Solo aparecen los productos y colores con unidades disponibles.</p>'
     + '<div class="btns"><button class="btn" data-a="copiar-cat">' + ico(I.copiar, 18) + 'Copiar para WhatsApp</button></div>'
     + '<div class="lista">' + DB.productos.map(p => { const d = dispP(p); return '<div class="tarjeta fprod">' + fotoProd(p.variantes[0] ? p.variantes[0].color : '', p.nombre, p) + '<span class="txt2"><b>' + esc(p.nombre) + '</b><span class="sub">' + (d > 0 ? p.variantes.filter(v => disp(p, v) > 0).map(v => esc(v.color)).join(' · ') : 'Sin unidades disponibles') + '</span></span><span class="grande num">' + fmt(p.precio) + '</span></div>'; }).join('') + '</div>';
 }
@@ -1158,7 +1163,7 @@ function cargarCat() {
   }).catch(() => { U.catEstado = 'error'; if (U.ruta === 'catalogo') pintar(); });
 }
 function vCatalogoReal() {
-  const cab = '<div><p class="ceja">Productos</p><h1>Catálogo</h1></div>' + tabsProd('catalogo');
+  const cab = '<div><p class="ceja">Stock</p><h1>Catálogo</h1></div>' + tabsProd('catalogo');
   if (U.catEstado === 'cargando') return cab + '<p class="sub">Cargando el catálogo…</p>';
   const q = (U.catQ || '').trim().toLowerCase(), L = U.cat.filter(p => !q || (p.nombre + ' ' + p.cat).toLowerCase().indexOf(q) >= 0);
   return cab + '<p class="sub" style="font-size:14px">Tu catálogo con fotos, precios y pedido por WhatsApp. Pasalo entero o tocá <b>Pasar</b> para mandar un solo producto.</p>'
