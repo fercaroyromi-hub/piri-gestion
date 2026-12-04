@@ -590,7 +590,7 @@ function armarReal(jv, js) {
   const ventas = (jv.ventas || []).filter(v => E[v.estado]).map(v => {
     const items = (v.items || []).map(i => { const envio = /^ENV[IÍ]O/i.test(String(i.producto || '').trim()), c = envio ? 0 : costo(i.producto); if (c == null) sinCosto += Number(i.cantidad) || 0; return { pid:null, color:'', nombre:String(i.producto || ''), cant:Number(i.cantidad) || 0, precio:Number(i.precio) || 0, costo:c || 0 }; });
     const suma = items.reduce((s, i) => s + i.cant * i.precio, 0), tot = Number(v.total);
-    return { id:String(v.id), fecha:diaIso(v.fecha), cliente:String(v.cliente || 'Sin nombre'), tel:String(v.tel || ''), vendedor:String(v.vendedor || 'Sin vendedor'), canal:String(v.canal || 'Sin canal'), estado:E[v.estado], cobrado:!!v.cobrado, pago:'', notas:String(v.notas || ''), descuento:tot > 0 && tot < suma ? suma - tot : 0, items };
+    return { id:String(v.id), fecha:diaIso(v.fecha), cliente:String(v.cliente || 'Sin nombre'), tel:String(v.tel || ''), vendedor:String(v.vendedor || 'Sin vendedor'), canal:String(v.canal || 'Sin canal'), estado:E[v.estado], cobrado:!!v.cobrado, pago:'', notas:String(v.notas || ''), sena:Number(v.sena) || 0, descuento:tot > 0 && tot < suma ? suma - tot : 0, items };
   });
   ventas.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0); ventas.forEach((v, i) => { const m = /(\d+)$/.exec(v.id); v.n = m ? Number(m[1]) : i + 1; });
   const compras = (js.compras || []).slice(0, 80).reverse().map(c => { const m = mapa[c.pid]; return { id:String(c.id), fecha:diaIso(c.fecha), proveedor:String(c.nota || ''), pid:m ? m.gid : '', color:m ? m.color : String(c.producto || ''), cant:Number(c.cant) || 0, costo:Number(c.costo) || 0 }; });
@@ -715,7 +715,7 @@ async function guardarVentaReal() {
     lineas.push({ texto, cant, precio, pid:v && !p.kit ? v.id : '', destino:p.kit ? v.id : 'P:' + (v ? v.id : '') });
   }
   if (!lineas.length) { toast('El pedido necesita al menos un producto.'); return; }
-  const venta = { fecha:B.fecha || hoy(), vendedor:B.vendedor, canal:B.canal, cliente:cli, tel, estado:EST_V[B.estado] || 'En preparación', cobrado:!!B.cobrado, notas:B.notas.trim(), sena:0,
+  const venta = { fecha:B.fecha || hoy(), vendedor:B.vendedor, canal:B.canal, cliente:cli, tel, estado:B.cobrado ? 'Entregado' : (EST_V[B.estado] || 'En preparación'), cobrado:!!B.cobrado, notas:B.notas.trim(), sena:B.cobrado ? 0 : Math.max(0, Math.floor(Number(B.sena) || 0)),
     items:lineas.map(l => ({ producto:l.texto, cantidad:l.cant, precio:l.precio })) };
   U.ocupado = true; $('#pie').innerHTML = pieNueva(); toast('Guardando el pedido en la planilla…');
   let id = null;
@@ -891,7 +891,7 @@ function vInicio() {
     + ayudaInicio()
     + '<a class="rapido prin" href="#nueva"><span class="icono">' + ico(I.mas, 22) + '</span><span><b>Nuevo pedido</b><span class="sub">Cuando vendés algo: elegís producto y color, y el stock se descuenta solo</span></span></a>'
     + '<h2>Para hacer hoy</h2>' + (tareas.length ? '<div class="tarjeta tareas">' + tareas.join('') + '</div>' : '<div class="tarjeta vacio">Todo al día: no hay pedidos para entregar ni cobrar.</div>')
-    + '<h2>Tu stock</h2>' + stockInicio()
+    + '<h2>Tu stock</h2>' + avisoSinAsignar() + stockInicio()
     + '<div class="fila-tit"><h2>Este mes</h2><button class="enlace" data-a="ir-informe">Ver resultados</button></div>'
     + '<div class="hero"><span class="h-et">Pedidos directos · ' + MESL[m] + '</span><strong class="num">' + fmt(rm.vendido) + '</strong>'
     + (esColor() ? '<div class="anillo-h"><div style="display:flex;flex-direction:column;gap:6px">' : '')
@@ -1204,11 +1204,91 @@ function crearProdReal(nombre, cols, cant) {
     ...(cant > 0 ? (colores.length ? colores : ['']).map(col => js => { const nv = (js.productos || []).find(x => nrm(x.nombre) === nrm(nombre) && nrm(x.color) === nrm(col)); return nv ? { action:'conteo', pid:nv.id, cant, nota:'Producto nuevo' } : null; }) : [])],
     'Producto agregado: ' + nombre, '[data-a="crear-prod"]', '#err-nombre');
 }
+
+/* ============ Editar un pedido real (action "editar" de Pirí Ventas) ============ */
+function abrirEditar(id) {
+  const v = DB.ventas.find(x => x.id === id); if (!v) return; U.hoja = { t:'editar', id };
+  U.ed = { id, items:v.items.map(i => ({ producto:i.nombre, cant:i.cant, precio:i.precio })) };
+  pintarEditar(v);
+}
+function pintarEditar(v) {
+  v = v || DB.ventas.find(x => x.id === U.ed.id); const E = U.ed, H = E.h || {}; v = Object.assign({}, v, { cliente:H.cliente != null ? H.cliente : v.cliente, tel:H.tel != null ? H.tel : v.tel, fecha:H.fecha || v.fecha, canal:H.canal || v.canal, vendedor:H.vend || v.vendedor, sena:H.sena != null ? H.sena : v.sena, notas:H.notas != null ? H.notas : v.notas });
+  const opt = (arr, val) => arr.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+  abrir('<div class="cabh"><div><p class="ceja">Editar pedido ' + v.n + '</p><h2>' + esc(v.cliente) + '</h2></div>' + cerrarBtn() + '</div>'
+    + '<div class="campo"><label for="ed-cliente">Cliente</label><input id="ed-cliente" value="' + esc(v.cliente) + '"></div>'
+    + '<div class="dos"><div class="campo"><label for="ed-tel">Teléfono</label><input id="ed-tel" inputmode="tel" value="' + esc(v.tel) + '"></div><div class="campo"><label for="ed-fecha">Fecha</label><input id="ed-fecha" type="date" max="' + hoy() + '" value="' + v.fecha + '"></div></div>'
+    + '<div class="dos"><div class="campo"><label for="ed-canal">Canal</label><select id="ed-canal">' + opt(['WhatsApp', 'Instagram', 'Otro'], ['WhatsApp', 'Instagram'].indexOf(v.canal) >= 0 ? v.canal : 'Otro') + '</select></div><div class="campo"><label for="ed-vend">Vendió</label><select id="ed-vend">' + opt(VEND, v.vendedor) + '</select></div></div>'
+    + '<h2 style="margin-top:4px">Productos</h2>'
+    + E.items.map((i, k) => '<div class="tarjeta" style="padding:10px;display:flex;flex-direction:column;gap:8px"><div class="campo"><label for="ed-p' + k + '">Producto</label><input id="ed-p' + k + '" data-ed="producto" data-k="' + k + '" value="' + esc(i.producto) + '"></div><div class="dos"><div class="campo"><label for="ed-c' + k + '">Cantidad</label><input id="ed-c' + k + '" data-ed="cant" data-k="' + k + '" type="number" inputmode="numeric" min="1" value="' + i.cant + '"></div><div class="campo"><label for="ed-r' + k + '">Precio por unidad</label><input id="ed-r' + k + '" data-ed="precio" data-k="' + k + '" type="number" inputmode="numeric" min="1" value="' + i.precio + '"></div></div>' + (E.items.length > 1 ? '<button class="btn sec chico" data-a="ed-quitar" data-k="' + k + '">Quitar este producto</button>' : '') + '</div>').join('')
+    + '<div class="btns"><button class="btn sec chico" data-a="ed-agregar">' + ico(I.mas, 16) + 'Agregar otro producto</button></div>'
+    + '<p class="sub" style="font-size:13px">Escribí el producto como figura en tus pedidos (por ejemplo "TERMO 1 L - NEGRO"). Si cambiás el producto o la cantidad, el stock se corrige solo.</p>'
+    + (v.cobrado ? '' : '<div class="campo"><label for="ed-sena">Seña que dejó</label><input id="ed-sena" type="number" inputmode="numeric" min="0" value="' + (v.sena || '') + '" placeholder="0"></div>')
+    + '<div class="campo"><label for="ed-notas">Notas</label><input id="ed-notas" value="' + esc(v.notas) + '"></div>'
+    + '<span class="aviso" id="err-ed" hidden></span>'
+    + '<div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="ed-guardar">Guardar cambios</button></div>');
+}
+function leerEditar() { const h = U.ed.h = U.ed.h || {}; ['cliente', 'tel', 'fecha', 'canal', 'vend', 'sena', 'notas'].forEach(k => { const e = $('#ed-' + k); if (e) h[k] = e.value; }); document.querySelectorAll('[data-ed]').forEach(i => { const it = U.ed.items[Number(i.dataset.k)]; if (it) it[i.dataset.ed] = i.value; }); }
+async function guardarEditar() {
+  leerEditar(); const v = DB.ventas.find(x => x.id === U.ed.id); if (!v || U.ocupado) return;
+  const err = t => { const e = $('#err-ed'); e.textContent = t; e.hidden = false; e.scrollIntoView({ block:'center' }); };
+  const cli = $('#ed-cliente').value.trim().replace(/\s+/g, ' '), tel = $('#ed-tel').value.replace(/\D/g, '');
+  if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' ]+$/.test(cli)) return err('El nombre del cliente solo puede tener letras.');
+  if (tel && (tel.length < 6 || tel.length > 12)) return err('Revisá el teléfono: de 6 a 12 números.');
+  const items = [];
+  for (const i of U.ed.items) {
+    const t = String(i.producto || '').toUpperCase().normalize('NFC').replace(/[^A-ZÁÉÍÓÚÜÑ0-9 .+\/\-]+/g, ' ').replace(/\s+/g, ' ').trim(), c = Number(i.cant), pr = Number(i.precio);
+    if (!t) return err('Falta el nombre de un producto.');
+    if (!Number.isInteger(c) || c < 1) return err('Revisá la cantidad de ' + t + '.');
+    if (!Number.isInteger(pr) || pr < 1) return err('Revisá el precio de ' + t + '.');
+    items.push({ producto:t, cantidad:c, precio:pr });
+  }
+  const total = items.reduce((s, i) => s + i.cantidad * i.precio, 0), senaEl = $('#ed-sena'), sena = senaEl ? Math.max(0, Math.floor(Number(senaEl.value) || 0)) : 0;
+  if (sena > total) return err('La seña no puede ser mayor que el total (' + fmt(total) + ').');
+  const venta = { fecha:$('#ed-fecha').value || v.fecha, vendedor:$('#ed-vend').value, canal:$('#ed-canal').value, cliente:cli, tel, estado:EST_V[v.estado] || (v.estado === 'entregado' ? 'Entregado' : 'En preparación'), cobrado:!!v.cobrado, notas:$('#ed-notas').value.trim(), sena:v.cobrado ? 0 : sena, items };
+  U.ocupado = true; const b = $('[data-a="ed-guardar"]'); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+  try {
+    const pins = leerPins();
+    const jv = await pedir(API_V, { pin:pins.v, action:'editar', id:v.id, venta });
+    const js = await pedir(API_S, { pin:pins.s, usuario:usuarioStock(), action:'init' });
+    ponerReal(jv, js); U.ocupado = false; cerrar(); pintar(); abrirVenta(v.id);
+    const pend = (js.pendientes || []).filter(x => String(x.id) === String(v.id)).length;
+    toast('Pedido ' + v.n + ' actualizado ✓' + (pend ? ' · revisá "Sin asignar" en Stock' : ''));
+  } catch (e) { U.ocupado = false; if (b) { b.disabled = false; b.textContent = 'Guardar cambios'; } err(e.message); }
+}
+
+/* ============ Ventas sin asignar al stock (acciones "asignar" y "asignarColor" de Pirí Stock) ============ */
+const pendientesStock = () => U.real ? (((U.jsUlt || {}).pendientes) || []) : [];
+function avisoSinAsignar() {
+  const n = pendientesStock().length; if (!n) return '';
+  return '<button class="tarjeta mlmes" data-a="sin-asignar"><span class="icono" style="background:var(--rojo-fondo);color:var(--rojo-tinta)">' + ico(I.alerta, 18) + '</span><span class="txt"><b>' + pl(n, 'venta sin descontar del stock', 'ventas sin descontar del stock') + '</b><span class="sub">Tocá para decir qué producto o color fue</span></span>' + ico(I.flecha, 16) + '</button>';
+}
+function abrirSinAsignar() {
+  const L = pendientesStock(); U.hoja = { t:'sinasignar' };
+  const prods = ((U.jsUlt || {}).productos || []).slice().sort((a, b) => (a.nombre + a.color).localeCompare(b.nombre + b.color));
+  const kits = Object.keys((U.jsUlt || {}).kits || {});
+  const opts = '<option value="">Elegí el producto…</option>' + prods.map(x => '<option value="P:' + esc(x.id) + '">' + esc(x.nombre + (x.color ? ' · ' + x.color : '')) + ' (' + x.stock + ')</option>').join('') + kits.map(k => '<option value="K:' + esc(k) + '">Kit: ' + esc(k) + '</option>').join('') + '<option value="IGNORAR">No es mercadería (no descontar)</option>';
+  abrir('<div class="cabh"><div><p class="ceja">Stock</p><h2>Ventas sin descontar</h2></div>' + cerrarBtn() + '</div>'
+    + '<p class="sub">Son ventas que la app no supo a qué producto o color descontar. Elegí una vez y las próximas iguales se descuentan solas.</p>'
+    + (L.length ? L.map((v, i) => '<div class="tarjeta" style="padding:12px;display:flex;flex-direction:column;gap:8px"><b>' + esc(v.producto) + (v.cant ? ' × ' + v.cant : '') + '</b><span class="sub">' + esc([v.origen, v.cliente, v.veces > 1 ? v.veces + ' ventas así' : ''].filter(Boolean).join(' · ')) + '</span>'
+      + (v.tipo === 'color' ? '<span class="sub">¿De qué color era?</span><div class="seg" style="flex-wrap:wrap">' + (v.opciones || []).map(o => '<button class="chip" data-a="asig-color" data-k="' + esc(v.clave) + '" data-p="' + esc(o.id) + '">' + esc(o.color) + ' (' + o.stock + ')</button>').join('') + '</div>'
+        : '<div class="campo"><label for="asig-' + i + '">¿Qué producto es?</label><select id="asig-' + i + '">' + opts + '</select></div><button class="btn chico" data-a="asig-prod" data-i="' + i + '">Guardar</button>') + '</div>').join('')
+      : '<div class="tarjeta vacio">Todo asignado: no hay ventas pendientes.</div>')
+    + '<span class="aviso" id="err-asig" hidden></span>');
+}
+async function asignarReal(cuerpo) {
+  if (U.ocupado) return; U.ocupado = true; toast('Guardando…');
+  try {
+    const js = await pedir(API_S, Object.assign({ pin:leerPins().s, usuario:usuarioStock() }, cuerpo));
+    const r = await leerTodoReal(); ponerReal(r[0], r[1] || js); U.ocupado = false; pintar();
+    if (pendientesStock().length) abrirSinAsignar(); else cerrar();
+    toast('Listo: descontado del stock ✓');
+  } catch (e) { U.ocupado = false; const er = $('#err-asig'); if (er) { er.textContent = e.message; er.hidden = false; } else toast(e.message); }
+}
 function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab" data-r="' + r + '" aria-pressed="' + (k === r) + '">' + n + '</button>'; return '<div class="seg tabs-prod">' + t('productos', 'Stock') + t('catalogo', 'Catálogo') + t('compras', 'Compras') + t('desechos', 'Desechados') + '</div>'; }
 function vStock() {
   const un = DB.productos.reduce((s, p) => s + fisicoP(p), 0), val = DB.productos.reduce((s, p) => s + fisicoP(p) * p.costo, 0), rep = DB.productos.filter(p => estadoProd(p) !== 'ok').length;
   const c = (k, t, n) => '<button class="chip" data-a="fst" data-k="' + k + '" aria-pressed="' + (U.fst === k) + '">' + t + ' · ' + n + '</button>';
-  return '<div class="fila-tit"><div><p class="ceja">' + (U.real ? 'Datos reales · Pirí Stock' : 'Datos de prueba') + '</p><h1>Stock</h1></div><button class="btn chico sec" data-a="nuevo-prod">' + ico(I.mas, 16) + 'Producto</button></div>' + tabsProd('productos') + '<p class="sub" style="font-size:14px">Cuántas unidades tenés de cada producto y color' + (U.real ? ', leído de tu planilla a las ' + horaDe(DB.cuando) : '') + '. Tocá uno para ver el detalle.</p>'
+  return '<div class="fila-tit"><div><p class="ceja">' + (U.real ? 'Datos reales · Pirí Stock' : 'Datos de prueba') + '</p><h1>Stock</h1></div><button class="btn chico sec" data-a="nuevo-prod">' + ico(I.mas, 16) + 'Producto</button></div>' + tabsProd('productos') + avisoSinAsignar() + '<p class="sub" style="font-size:14px">Cuántas unidades tenés de cada producto y color' + (U.real ? ', leído de tu planilla a las ' + horaDe(DB.cuando) : '') + '. Tocá uno para ver el detalle.</p>'
     + '<div class="resumen"><div><strong>' + un + '</strong><span>unidades</span></div><div><strong>' + fmt(val) + '</strong><span>valor a costo</span></div><div><strong>' + rep + '</strong><span>a reponer</span></div></div>'
     + '<input class="buscar" id="qst" type="search" aria-label="Buscar producto o color" placeholder="Buscar producto o color" value="' + esc(U.qst) + '">'
     + '<div class="seg">' + c('todos', 'Todos', DB.productos.length) + c('ok', 'Disponibles', DB.productos.length - rep) + c('rep', 'Reponer', rep) + '</div>'
@@ -1299,7 +1379,7 @@ function vNueva() {
   }
   return pasos + '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + resumenItems() + '</table></div>'
     + '<div class="tarjeta" style="padding:12px 14px"><b>' + esc(B.cliente) + '</b><div class="sub">' + fcorta(B.fecha) + ' · ' + esc(B.canal) + ' · vende ' + esc(B.vendedor) + (B.tel ? ' · ' + esc(B.tel) : '') + '</div>' + (B.notas ? '<div class="sub" style="margin-top:4px">' + esc(B.notas) + '</div>' : '') + '</div>'
-    + (U.real ? '<p class="sub" style="font-size:13px">Si hacés descuento, bajá el precio por unidad.</p>' : '')
+    + (U.real ? '<p class="sub" style="font-size:13px">Si hacés descuento, bajá el precio por unidad.</p>' + (B.cobrado ? '' : inp('sena', 'Seña que dejó (opcional)', B.sena || '', 'type="number" inputmode="numeric" min="0" placeholder="0"')) : '')
     + '<div class="dos">' + (U.real ? '' : inp('descuento', 'Descuento en $', B.descuento || '', 'type="number" inputmode="numeric" min="0" placeholder="0"')) + sel('estado', 'Estado', [['prep', 'En preparación (todavía no se entregó)'], ['entregado', 'Ya entregado']], B.estado) + '</div>'
     + '<label class="check"><input type="checkbox" id="cobrado" data-b="cobrado"' + (B.cobrado ? ' checked' : '') + '>Ya está cobrado</label>'
     + (B.cobrado && !U.real ? sel('pago', 'Forma de pago', PAGOS.map(p => [p, p]), B.pago) : '');
@@ -1348,12 +1428,14 @@ function abrirVenta(id, recien) {
   abrir('<div class="cabh"><div><p class="ceja">Pedido ' + v.n + '</p><h2>' + esc(v.cliente) + '</h2></div>' + cerrarBtn() + '</div>'
     + '<div class="btns" style="gap:6px;flex-wrap:nowrap"><span class="estado ' + (v.estado === 'entregado' ? 'e-ok' : v.estado === 'listo' ? 'e-poco' : 'e-neutro') + '">' + EST[v.estado] + '</span><span class="estado ' + (v.cobrado ? 'e-ok' : 'e-rep') + '">' + (v.cobrado ? 'Cobrado' : 'Sin cobrar') + '</span></div>'
     + '<pre class="comp">' + esc(comprobante(v)) + '</pre>'
+    + (v.sena && !v.cobrado ? '<p class="nota">Dejó una seña de <b>' + fmt(v.sena) + '</b> · falta cobrar <b>' + fmt(Math.max(0, totalV(v) - v.sena)) + '</b></p>' : '')
     + '<p class="sub">' + esc(v.canal) + ' · vendió ' + esc(v.vendedor) + ' · ganancia ' + fmt(totalV(v) - costoV(v)) + (v.notas ? ' · ' + esc(v.notas) : '') + '</p>'
     + '<div class="btns"><button class="btn" data-a="copiar-comp" data-id="' + v.id + '">' + ico(I.copiar, 18) + 'Copiar comprobante</button>'
     + (wa.length >= 8 ? '<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/598' + wa + '?text=' + encodeURIComponent(comprobante(v)) + '">Enviar por WhatsApp</a>' : '') + '</div>'
-    + '<div class="btns">' + (v.estado !== 'entregado' ? '<button class="btn sec chico" data-a="estado" data-id="' + v.id + '" data-e="entregado">' + 'Marcar entregado' + '</button>' : '<button class="btn sec chico" data-a="estado" data-id="' + v.id + '" data-e="listo">Deshacer entrega</button>')
+    + '<div class="btns">' + (v.estado !== 'entregado' ? '<button class="btn sec chico" data-a="estado" data-id="' + v.id + '" data-e="entregado">' + 'Marcar entregado' + '</button>' : '<button class="btn sec chico" data-a="estado" data-id="' + v.id + '" data-e="prep">Deshacer entrega</button>')
     + '<button class="btn sec chico" data-a="cobrar" data-id="' + v.id + '">' + (v.cobrado ? 'Marcar sin cobrar' : 'Marcar cobrado') + '</button>'
-    + '<button class="btn peligro chico" data-a="anular" data-id="' + v.id + '">Anular pedido</button></div>');
+    + '<button class="btn peligro chico" data-a="anular" data-id="' + v.id + '">Anular pedido</button></div>'
+    + (U.real ? '<div class="btns"><button class="btn sec" data-a="editar-ped" data-id="' + v.id + '">' + ico(I.lapiz || I.mas, 18) + 'Editar pedido</button></div>' : ''));
 }
 function galeria(p) {
   const vistos = {}, L = p.variantes.filter(v => { const f = idFoto(v.foto); if (!f || vistos[f]) return false; vistos[f] = 1; return true; });
@@ -1443,6 +1525,13 @@ document.addEventListener('click', e => {
     case 'ir-informe': U.sub = 'informe'; U.rtab = U.rtab || 'todo'; ir('resultados'); break;
     case 'ir-reponer': U.fst = 'rep'; U.qst = ''; ir('productos'); break;
     case 'ir-tab': ir(d.r); break;
+    case 'sin-asignar': abrirSinAsignar(); break;
+    case 'asig-color': asignarReal({ action:'asignarColor', clave:d.k, pid:d.p }); break;
+    case 'asig-prod': { const v = pendientesStock()[Number(d.i)], sel = $('#asig-' + d.i); if (!v || !sel || !sel.value) { toast('Elegí el producto.'); break; } asignarReal({ action:'asignar', texto:v.producto, destino:sel.value }); break; }
+    case 'editar-ped': abrirEditar(d.id); break;
+    case 'ed-agregar': leerEditar(); U.ed.items.push({ producto:'', cant:1, precio:'' }); pintarEditar(); break;
+    case 'ed-quitar': leerEditar(); U.ed.items.splice(Number(d.k), 1); pintarEditar(); break;
+    case 'ed-guardar': guardarEditar(); break;
     case 'quien': lsSet('piri.stock.user', d.k); pintar(); toast('Este celular queda a nombre de ' + d.k); break;
     case 'desechar': abrirDesecho(d.id); break;
     case 'd-mot': U.dmot = d.k; document.querySelectorAll('[data-a="d-mot"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === d.k))); break;
