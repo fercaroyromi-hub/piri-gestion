@@ -1191,7 +1191,7 @@ function vCatalogo() {
     + '<div class="btns"><button class="btn" data-a="copiar-cat">' + ico(I.copiar, 18) + 'Copiar para WhatsApp</button></div>'
     + '<div class="lista">' + DB.productos.map(p => { const d = dispP(p); return '<div class="tarjeta fprod">' + fotoProd(p.variantes[0] ? p.variantes[0].color : '', p.nombre, p) + '<span class="txt2"><b>' + esc(p.nombre) + '</b><span class="sub">' + (d > 0 ? p.variantes.filter(v => disp(p, v) > 0).map(v => esc(v.color)).join(' · ') : 'Sin unidades disponibles') + '</span></span><span class="grande num">' + fmt(p.precio) + '</span></div>'; }).join('') + '</div>';
 }
-const CAT_URL = 'https://fercaroyromi-hub.github.io/piri-gestion/catalogo.html';
+const CAT_URL = 'https://catalogo.pirilaser.pages.dev/';
 function cargarCat() {
   if (U.catEstado) return; U.catEstado = 'cargando';
   fetch('ml.json?v=' + Date.now()).then(r => r.json()).then(j => {
