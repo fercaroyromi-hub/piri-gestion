@@ -676,7 +676,7 @@ async function leerTodoReal(jv) {
   const r = await Promise.all([jv ? Promise.resolve(jv) : pedir(API_V, { pin:pins.v, action:'init' }), pedir(API_S, { pin:pins.s, usuario:usuarioStock(), action:'init' })]);
   return r;
 }
-function ponerReal(jv, js) { DB = armarReal(jv, js); deshacer = null; lsSet('piri.gestion.real', JSON.stringify(DB)); }
+function ponerReal(jv, js) { U.jsUlt = js; DB = armarReal(jv, js); deshacer = null; lsSet('piri.gestion.real', JSON.stringify(DB)); }
 // Después de guardar: que Pirí Stock descuente el producto y el color exactos que se eligieron
 async function descontarVenta(id, lineas, js, vendedor) {
   const pins = leerPins(), base = { pin:pins.s, usuario:vendedor || usuarioStock() };
@@ -732,13 +732,27 @@ async function guardarVentaReal() {
     if (id) { U.B = null; conectarReal(true); ir('ventas'); }
   }
 }
+// Cambia un pedido real: se ve al instante en pantalla, se guarda en Pirí Ventas y el stock se refresca después, sin hacer esperar.
 async function accionReal(cuerpo, msg) {
-  if (U.ocupado) return; U.ocupado = true; toast('Guardando en la planilla…');
+  if (U.ocupado) return; U.ocupado = true;
+  const v = DB.ventas.find(x => x.id === cuerpo.id), copia = JSON.stringify(DB);
+  const repintar = () => { const h = U.hoja; const y = window.scrollY; pintar(); if (h) { U.hoja = h; repintarHoja(); } window.scrollTo(0, y); };
+  if (v) {
+    if (cuerpo.campo === 'cobrado') v.cobrado = !!cuerpo.valor;
+    else if (cuerpo.valor === 'Anulado') DB.ventas = DB.ventas.filter(x => x !== v);
+    else { const e = Object.keys(EST_V).find(k => EST_V[k] === cuerpo.valor); if (e) v.estado = e; }
+    repintar();
+  }
+  toast(msg + ' · guardando…');
   try {
     const jv = await pedir(API_V, Object.assign({ pin:leerPins().v }, cuerpo));
-    const r = await leerTodoReal(jv); ponerReal(r[0], r[1]);
-    U.ocupado = false; const h = U.hoja; pintar(); if (h) { U.hoja = h; repintarHoja(); } toast(msg);
-  } catch (e) { U.ocupado = false; toast(e.message); }
+    if (U.jsUlt) { ponerReal(jv, U.jsUlt); repintar(); }
+    U.ocupado = false; toast(msg + ' ✓');
+    leerTodoReal(jv).then(r => { if (!U.ocupado) { ponerReal(r[0], r[1]); repintar(); } }).catch(() => {});
+  } catch (e) {
+    DB = JSON.parse(copia); U.ocupado = false; repintar();
+    toast('No se pudo guardar: ' + e.message + '. Probá de nuevo.');
+  }
 }
 
 /* ============ Estado de la interfaz ============ */
