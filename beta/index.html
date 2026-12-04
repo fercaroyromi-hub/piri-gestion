@@ -208,7 +208,8 @@ nav.inf a.nueva .et-nueva{position:absolute;bottom:-17px;left:50%;transform:tran
 nav.inf{padding-bottom:12px}
 .tabs-prod{margin-top:-4px}
 .tabs-prod .chip{padding:0 11px}
-.var .vendi{margin-top:8px;min-height:40px;padding:0 14px}
+.acc-var{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acc-var .btn{min-height:40px;padding:0 12px;flex:0 0 auto}
 .resumen strong.corto{font-family:var(--sans);font-size:15px;font-weight:700;line-height:1.2;padding-top:4px}
 :root[data-piel="color"] .tarea .icono{border-radius:999px;color:#fff!important}
 :root[data-piel="color"] .tarea.t-turq .icono{background:#12B5A6} :root[data-piel="color"] .tarea.t-oro .icono{background:#FFB938} :root[data-piel="color"] .tarea.t-coral .icono{background:#FF6B57}
@@ -267,7 +268,7 @@ h1,h2,h3,p{margin:0}
 .cab img{width:42px;height:42px;border-radius:12px;object-fit:cover;box-shadow:var(--sombra)}
 .cab .tit{flex:1;font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:-.01em}
 .cab .tit em{font-style:italic;font-weight:400;color:var(--verde)}
-:root[data-modo="real"] :is([data-a="aj"],[data-a="guardar-prod"],[data-a="nuevo-prod"],[data-a="color-add"],[data-a="nueva-compra"],[data-a="reiniciar"],.solo-prueba){display:none !important}
+:root[data-modo="real"] :is([data-a="aj"],[data-a="guardar-prod"],[data-a="nuevo-prod"],[data-a="color-add"],[data-a="reiniciar"],.solo-prueba){display:none !important}
 .pill-prueba.real{color:var(--verde-tinta);background:var(--verde-fondo)}
 .nota{font-size:13px;color:var(--suave);background:var(--oro-fondo);border-radius:14px;padding:10px 12px}
 .pill-prueba{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rojo-tinta);background:var(--rojo-fondo);border-radius:999px;padding:5px 10px;white-space:nowrap}
@@ -1130,6 +1131,42 @@ async function guardarDesecho() {
     U.ocupado = false; cerrar(); pintar(); toast(msg + ' · ya se descontó del stock');
   } catch (e) { U.ocupado = false; if (b) { b.disabled = false; b.textContent = 'Desechar'; } err(e.message); }
 }
+
+/* ============ Conté y Compré (como en Pirí Stock): con datos reales usan las acciones "conteo" y "mov" de Pirí Stock ============ */
+function abrirConteo(pid, color) {
+  const p = P(pid), v = p && V(p, color); if (!v) return; U.hoja = { t:'conteo', id:p.id };
+  abrir('<div class="cabh"><div><p class="ceja">Conté</p><h2>' + esc(p.nombre) + (color !== 'Único' ? ' · ' + esc(color) : '') + '</h2></div>' + cerrarBtn() + '</div>'
+    + '<p class="sub">Ahora figuran <b>' + pl(v.stock, 'unidad', 'unidades') + '</b>. Poné cuántas hay de verdad y la app corrige la diferencia.</p>'
+    + '<input type="hidden" id="k-prod" value="' + p.id + '"><input type="hidden" id="k-color" value="' + esc(color) + '">'
+    + '<div class="campo"><label for="k-cant">¿Cuántas hay de verdad?</label><input id="k-cant" type="number" inputmode="numeric" min="0" value="' + Math.max(0, v.stock) + '"></div>'
+    + '<div class="campo"><label for="k-nota">Nota (opcional)</label><input id="k-nota" maxlength="80" placeholder="Ej. me había equivocado al contar"></div>'
+    + '<span class="aviso" id="err-conteo" hidden></span>'
+    + '<div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="guardar-conteo">Guardar conteo</button></div>');
+  const i = $('#k-cant'); if (i) { i.focus(); i.select(); }
+}
+async function guardarConteo() {
+  const p = P($('#k-prod').value), color = $('#k-color').value, v = p && V(p, color), raw = $('#k-cant').value.trim(), n = Number(raw), nota = $('#k-nota').value.trim().replace(/\s+/g, ' ');
+  const err = t => { const e = $('#err-conteo'); e.textContent = t; e.hidden = false; };
+  if (!v) return; if (raw === '' || !Number.isInteger(n) || n < 0) return err('Poné cuántas hay: 0 o más, sin decimales.');
+  const antes = v.stock, dif = n - antes, nom = p.nombre + (color !== 'Único' ? ' ' + color.toLowerCase() : '');
+  if (dif === 0) { cerrar(); toast('Estaba bien: ' + nom + ' sigue en ' + n); return; }
+  const msg = 'Stock corregido: ' + nom + ' ahora ' + n + ' (' + (dif > 0 ? '+' : '') + dif + ')';
+  if (!U.real) { foto(); v.stock = n; mov('ajuste', p.id, color, dif, 'Conté ' + n + ' (antes figuraban ' + antes + ')' + (nota ? ' · ' + nota : '')); cerrar(); tras(msg); return; }
+  await guardarStockReal({ action:'conteo', pid:v.id, cant:n, nota }, msg, '[data-a="guardar-conteo"]', err);
+}
+async function guardarCompraReal(p, v, cant, cu, prov) {
+  const err = t => { const e = $('#err-compra'); e.textContent = t; e.hidden = false; };
+  await guardarStockReal({ action:'mov', pid:v.id, tipo:'Entrada', cant, costo:cu, nota:prov }, 'Compra guardada: +' + cant + ' ' + p.nombre + (v.color !== 'Único' ? ' · ' + v.color : ''), '[data-a="guardar-compra"]', err);
+}
+async function guardarStockReal(cuerpo, msg, boton, err) {
+  if (U.ocupado) return; U.ocupado = true; const b = $(boton), txt = b ? b.textContent : '';
+  if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+  try {
+    await pedir(API_S, Object.assign({ pin:leerPins().s, usuario:usuarioStock() }, cuerpo));
+    const r = await leerTodoReal(); ponerReal(r[0], r[1]);
+    U.ocupado = false; cerrar(); pintar(); toast(msg + ' ✓');
+  } catch (e) { U.ocupado = false; if (b) { b.disabled = false; b.textContent = txt; } err(e.message); }
+}
 function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab" data-r="' + r + '" aria-pressed="' + (k === r) + '">' + n + '</button>'; return '<div class="seg tabs-prod">' + t('productos', 'Stock') + t('catalogo', 'Catálogo') + t('compras', 'Compras') + t('desechos', 'Desechados') + '</div>'; }
 function vStock() {
   const un = DB.productos.reduce((s, p) => s + fisicoP(p), 0), val = DB.productos.reduce((s, p) => s + fisicoP(p) * p.costo, 0), rep = DB.productos.filter(p => estadoProd(p) !== 'ok').length;
@@ -1143,7 +1180,7 @@ function vStock() {
 }
 function vCompras() {
   const L = DB.compras.slice().reverse();
-  return '<div><p class="ceja">Stock</p><h1>Compras</h1></div>' + tabsProd('compras') + (U.real ? '<p class="nota">Por ahora las compras y facturas se cargan en Pirí Stock; acá ves las últimas. Muy pronto se cargan también desde acá.</p><div class="btns"><a class="btn sec" href="https://piri-stock.pages.dev/" target="_blank" rel="noopener">Abrir Pirí Stock</a></div>' : '') + '<p class="sub" style="font-size:14px">Cada compra suma unidades al stock y recalcula el costo promedio del producto.</p>'
+  return '<div><p class="ceja">Stock</p><h1>Compras</h1></div>' + tabsProd('compras') + '' + '<p class="sub" style="font-size:14px">Cada compra suma unidades al stock y recalcula el costo promedio del producto.</p>'
     + '<div class="btns"><button class="btn" data-a="nueva-compra">' + ico(I.mas, 18) + 'Registrar compra</button></div>'
     + (L.length ? '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + L.map(c => { const p = P(c.pid); return '<tr><td><b>' + esc(p ? p.nombre : 'Producto eliminado') + ' · ' + esc(c.color) + '</b><br><span class="sub">' + fcorta(c.fecha) + ' · ' + esc(c.proveedor || 'Sin proveedor') + ' · ' + c.cant + ' × ' + fmt(c.costo) + '</span></td><td class="num"><b>' + fmt(c.cant * c.costo) + '</b></td></tr>'; }).join('') + '</table></div>' : '<div class="tarjeta vacio">Todavía no hay compras.</div>');
 }
@@ -1291,10 +1328,9 @@ function abrirProd(id) {
   abrir('<div class="cabh"><div><p class="ceja">Producto</p><h2>' + esc(p.nombre) + '</h2></div>' + cerrarBtn() + '</div>'
     + galeria(p)
     + '<div class="resumen"><div><strong>' + fmt(p.precio) + '</strong><span>precio</span></div><div><strong>' + fmt(p.costo) + '</strong><span>costo promedio</span></div><div><strong>' + (p.precio ? Math.round((p.precio - p.costo) / p.precio * 100) : 0) + ' %</strong><span>margen</span></div></div>'
-    + '<div class="tarjeta">' + p.variantes.map(v => { const r = reservado(p.id, v.color); return '<div class="var"><div><div class="n"><span class="punto" style="background:' + tono(v.color) + '"></span>' + esc(v.color) + ' ' + etq(estadoVar(p, v)) + '</div><div class="sub">' + v.stock + ' en mano · ' + r + ' reservadas · ' + (v.stock - r) + ' disponibles</div><button class="btn chico vendi" data-a="vendi" data-id="' + p.id + '" data-c="' + esc(v.color) + '">− Vendí ' + (v.color !== 'Único' ? esc(v.color.toLowerCase()) : 'uno') + '</button></div>'
+    + '<div class="tarjeta">' + p.variantes.map(v => { const r = reservado(p.id, v.color); return '<div class="var"><div><div class="n"><span class="punto" style="background:' + tono(v.color) + '"></span>' + esc(v.color) + ' ' + etq(estadoVar(p, v)) + '</div><div class="sub">' + v.stock + ' en mano · ' + r + ' reservadas · ' + (v.stock - r) + ' disponibles</div><div class="acc-var"><button class="btn chico vendi" data-a="vendi" data-id="' + p.id + '" data-c="' + esc(v.color) + '">− Vendí</button>' + (p.kit ? '' : '<button class="btn chico sec" data-a="conte" data-id="' + p.id + '" data-c="' + esc(v.color) + '"># Conté</button><button class="btn chico sec" data-a="compre" data-id="' + p.id + '" data-c="' + esc(v.color) + '">+ Compré</button>') + '</div></div>'
       + '<div class="pasos"><button class="pm" data-a="aj" data-id="' + p.id + '" data-c="' + esc(v.color) + '" data-d="-1" aria-label="Restar una unidad de ' + esc(v.color) + '"' + (v.stock - r <= 0 ? ' disabled' : '') + '>' + ico(I.menos, 18) + '</button><output>' + v.stock + '</output><button class="pm mas" data-a="aj" data-id="' + p.id + '" data-c="' + esc(v.color) + '" data-d="1" aria-label="Sumar una unidad de ' + esc(v.color) + '">' + ico(I.mas, 18) + '</button></div></div>'; }).join('') + '</div>'
     + (p.kit ? '' : '<div class="btns"><button class="btn sec" data-a="desechar" data-id="' + p.id + '">' + ico(I.basura, 18) + 'Se estropeó: desechar unidades</button></div>')
-    + (U.real ? '<p class="nota">Para corregir el conteo o sumar mercadería usá Pirí Stock por ahora. Muy pronto también desde acá.</p>' : '')
     + '<p class="sub solo-prueba">Los botones + y − corrigen el conteo. Para mercadería nueva usá Registrar compra, así se actualiza el costo.</p>'
     + '<div class="tarjeta solo-prueba" style="padding:12px;display:flex;flex-direction:column;gap:10px"><b>Agregar un color</b><span class="sub">Tocá uno y queda agregado a este producto.</span><div class="seg">' + ['Negro','Blanco','Rosa','Celeste','Menta','Gris','Verde','Azul','Rojo','Lila','Beige','Acero'].filter(c => !p.variantes.some(v => v.color.toLowerCase() === c.toLowerCase())).map(c => '<button class="chip nuevo" data-a="color-add" data-id="' + p.id + '" data-c="' + c + '"><span class="punto" style="background:' + tono(c) + '"></span>' + c + '</button>').join('') + '</div>'
     + '<div class="fila-color"><div class="campo"><label for="e-color">Otro color</label><input id="e-color" placeholder="Ej. Bordó"></div><div class="campo"><label for="e-cant">Unidades</label><input id="e-cant" type="number" inputmode="numeric" min="0" value="0"></div><button class="btn chico" data-a="color-add" data-id="' + p.id + '">Agregar</button></div><span class="aviso" id="err-color" hidden></span></div>'
@@ -1311,12 +1347,12 @@ function abrirNuevoProd() {
     + '<div class="dos"><div class="campo"><label for="n-cant">Unidades por color</label><input id="n-cant" type="number" inputmode="numeric" min="0" value="0"></div><div class="campo"><label for="n-min">Avisar cuando queden</label><input id="n-min" type="number" inputmode="numeric" min="0" value="2"></div></div>'
     + '<div class="btns"><button class="btn" data-a="crear-prod">Agregar producto</button></div>');
 }
-function abrirCompra(pid) {
-  const p = P(pid) || DB.productos[0]; if (!p) return; U.hoja = { t:'compra', id:p.id };
+function abrirCompra(pid, color) {
+  const lista = DB.productos.filter(x => !x.kit), p = P(pid) && !P(pid).kit ? P(pid) : lista[0]; if (!p) return; U.hoja = { t:'compra', id:p.id };
   abrir('<div class="cabh"><h2>Registrar compra</h2>' + cerrarBtn() + '</div>'
-    + '<div class="campo"><label for="c-prod">Producto</label><select id="c-prod">' + DB.productos.map(x => '<option value="' + x.id + '"' + (x.id === p.id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></div>'
-    + '<div class="dos"><div class="campo"><label for="c-color">Color</label><select id="c-color">' + p.variantes.map(v => '<option>' + esc(v.color) + '</option>').join('') + '</select></div><div class="campo"><label for="c-cant">Unidades</label><input id="c-cant" type="number" inputmode="numeric" min="1" value="1"></div></div>'
-    + '<div class="dos"><div class="campo"><label for="c-costo">Costo por unidad</label><input id="c-costo" type="number" inputmode="numeric" min="0" value="' + p.costo + '"></div><div class="campo"><label for="c-fecha">Fecha</label><input id="c-fecha" type="date" max="' + hoy() + '" value="' + hoy() + '"></div></div>'
+    + '<div class="campo"><label for="c-prod">Producto</label><select id="c-prod">' + lista.map(x => '<option value="' + x.id + '"' + (x.id === p.id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></div>'
+    + '<div class="dos"><div class="campo"><label for="c-color">Color</label><select id="c-color">' + p.variantes.map(v => '<option' + (v.color === color ? ' selected' : '') + '>' + esc(v.color) + '</option>').join('') + '</select></div><div class="campo"><label for="c-cant">Unidades</label><input id="c-cant" type="number" inputmode="numeric" min="1" value="1"></div></div>'
+    + '<div class="dos"><div class="campo"><label for="c-costo">Costo por unidad</label><input id="c-costo" type="number" inputmode="numeric" min="0" value="' + p.costo + '"></div>' + (U.real ? '<div class="campo"><label>Fecha</label><output style="padding:12px 2px;display:block">Hoy</output></div>' : '<div class="campo"><label for="c-fecha">Fecha</label><input id="c-fecha" type="date" max="' + hoy() + '" value="' + hoy() + '"></div>') + '</div>'
     + '<div class="campo"><label for="c-prov">Proveedor (opcional)</label><input id="c-prov" placeholder="Nombre del proveedor"></div>'
     + '<span class="aviso" id="err-compra" hidden>Revisá las unidades y el costo: tienen que ser mayores que cero.</span>'
     + '<div class="btns"><button class="btn" data-a="guardar-compra">Guardar compra</button></div>');
@@ -1344,7 +1380,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, d = el.dataset;
   if (a === 'velo') { if (e.target === el) cerrar(); return; }
-  if (U.real && ['aj','guardar-prod','nuevo-prod','crear-prod','color-add','nueva-compra','guardar-compra','reiniciar','reiniciar-si'].indexOf(a) >= 0) { toast('Esto todavía se hace en Pirí Stock. Muy pronto también acá.'); return; }
+  if (U.real && ['aj','guardar-prod','nuevo-prod','crear-prod','color-add','reiniciar','reiniciar-si'].indexOf(a) >= 0) { toast('Esto todavía se hace en Pirí Stock. Muy pronto también acá.'); return; }
   if (U.real && U.ocupado && ['estado','cobrar','anular-si','b-sig'].indexOf(a) >= 0) { toast('Esperá, estoy guardando en la planilla…'); return; }
   switch (a) {
     case 'cerrar': cerrar(); break;
@@ -1406,13 +1442,18 @@ document.addEventListener('click', e => {
       DB.productos.push(p); cerrar(); tras('Producto agregado: ' + n); break; }
     case 'nueva-compra': abrirCompra(d.id); break;
     case 'guardar-compra': { const p = P($('#c-prod').value), cant = Math.floor(Number($('#c-cant').value)), cu = Number($('#c-costo').value); if (!p || !(cant > 0) || !(cu > 0)) { $('#err-compra').hidden = false; break; }
-      const v = V(p, $('#c-color').value); if (!v) break; foto();
+      const v = V(p, $('#c-color').value); if (!v) break;
+      if (U.real) { guardarCompraReal(p, v, cant, cu, $('#c-prov').value.trim()); break; }
+      foto();
       const antes = fisicoP(p); p.costo = Math.round((antes * p.costo + cant * cu) / (antes + cant)); v.stock += cant;
       DB.sec.c++; DB.compras.push({ id:'C' + DB.sec.c, fecha:$('#c-fecha').value || hoy(), proveedor:$('#c-prov').value.trim(), pid:p.id, color:v.color, cant, costo:cu });
       mov('compra', p.id, v.color, cant, $('#c-prov').value.trim()); cerrar(); tras('Compra guardada: +' + cant + ' ' + p.nombre + ' · ' + v.color); break; }
     case 'reiniciar': confirmar('¿Volver a los datos de ejemplo?', 'Se borra todo lo que cargaste en esta prueba y vuelven las ventas y el stock ficticios del inicio.', 'reiniciar-si', 'Borrar y reiniciar'); break;
     case 'reiniciar-si': foto(); DB = semilla(); U.B = null; cerrar(); tras('Datos de ejemplo restaurados'); break;
     case 'deshacer': if (deshacer) { DB = JSON.parse(deshacer); deshacer = null; guardar(); const h = U.hoja; pintar(); if (h) { U.hoja = h; if ((h.t === 'venta' && DB.ventas.some(x => x.id === h.id)) || (h.t === 'prod' && P(h.id))) repintarHoja(); else cerrar(); } toast('Cambio deshecho'); } break;
+    case 'conte': abrirConteo(d.id, d.c); break;
+    case 'compre': abrirCompra(d.id, d.c); break;
+    case 'guardar-conteo': guardarConteo(); break;
     case 'vendi': { const p = P(d.id); if (!p) break; cerrar(); U.B = borrador(); U.B.items[p.id + '|' + d.c] = 1; U.B.sel[p.id] = d.c; U.B.paso = 2; ir('nueva'); pintar(); toast('Cargá el cliente y guardá: el stock baja solo'); break; }
     case 'b-color': U.B.sel[d.p] = d.c; $('#lnueva').innerHTML = listaNueva(); break;
     case 'b-mas': case 'b-menos': { const B = U.B, a2 = d.k.split('|'), p = P(a2[0]), v = p && V(p, a2[1]); if (!v) break; const c = B.items[d.k] || 0, n = a === 'b-mas' ? (U.real ? c + 1 : Math.min(disp(p, v), c + 1)) : Math.max(0, c - 1); if (n) B.items[d.k] = n; else delete B.items[d.k]; B.sel[p.id] = a2[1]; $('#lnueva').innerHTML = listaNueva(); $('#pie').innerHTML = pieNueva(); break; }
