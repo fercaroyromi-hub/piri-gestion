@@ -1284,11 +1284,117 @@ async function asignarReal(cuerpo) {
     toast('Listo: descontado del stock ✓');
   } catch (e) { U.ocupado = false; const er = $('#err-asig'); if (er) { er.textContent = e.message; er.hidden = false; } else toast(e.message); }
 }
+
+/* ============ Facturas, otros gastos, fotos y kits (acciones factura, gasto, foto y kit de Pirí Stock) ============ */
+const filasStockOrden = () => (((U.jsUlt || {}).productos) || []).slice().sort((a, b) => (a.nombre + ' ' + a.color).localeCompare(b.nombre + ' ' + b.color));
+const opcionesProd = sel => '<option value="">Elegí…</option>' + filasStockOrden().map(x => '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.nombre + (x.color ? ' · ' + x.color : '')) + '</option>').join('');
+async function soloStock(cuerpo, msg, boton, errSel, luego) {
+  if (U.ocupado) return; U.ocupado = true; const b = $(boton), txt = b ? b.textContent : '';
+  if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+  try {
+    await pedir(API_S, Object.assign({ pin:leerPins().s, usuario:usuarioStock() }, cuerpo));
+    const r = await leerTodoReal(); ponerReal(r[0], r[1]); U.ocupado = false; cerrar(); pintar(); if (luego) luego(); toast(msg + ' ✓');
+  } catch (e) { U.ocupado = false; if (b) { b.disabled = false; b.textContent = txt; } const er = $(errSel); if (er) { er.textContent = e.message; er.hidden = false; } else toast(e.message); }
+}
+function gastosHTML() {
+  const G = (((U.jsUlt || {}).gastos) || []).slice(0, 15), mes = new Date().getMonth(), total = (((U.jsUlt || {}).gastos) || []).filter(g => new Date(g.fecha).getMonth() === mes && new Date(g.fecha).getFullYear() === anioHoy).reduce((s, g) => s + g.monto, 0);
+  return '<div class="fila-tit"><h2>Otros gastos</h2><button class="enlace" data-a="gasto-nuevo">+ Anotar gasto</button></div><p class="sub" style="font-size:13px">Fletes, envíos, cajas, MDF, publicidad… Este mes: <b>' + fmt(total) + '</b></p>'
+    + (G.length ? '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + G.map(g => '<tr><td><b>' + esc(g.concepto) + '</b><br><span class="sub">' + new Date(g.fecha).toLocaleDateString('es-UY', { day:'2-digit', month:'2-digit' }) + ' · ' + esc(g.usuario) + (g.nota ? ' · ' + esc(g.nota) : '') + '</span></td><td class="num"><b>' + fmt(g.monto) + '</b></td></tr>').join('') + '</table></div>' : '<div class="tarjeta vacio">Todavía no anotaste gastos.</div>');
+}
+function abrirGasto() {
+  U.hoja = { t:'gasto' };
+  abrir('<div class="cabh"><h2>Anotar un gasto</h2>' + cerrarBtn() + '</div>'
+    + '<div class="campo"><label for="g-con">¿En qué gastaste?</label><input id="g-con" placeholder="Ej. Flete, cajas, MDF"></div>'
+    + '<div class="dos"><div class="campo"><label for="g-monto">Cuánto ($)</label><input id="g-monto" type="number" inputmode="numeric" min="1"></div><div class="campo"><label for="g-nota">Nota (opcional)</label><input id="g-nota"></div></div>'
+    + '<span class="aviso" id="err-gasto" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="gasto-ok">Guardar gasto</button></div>');
+}
+// Factura con foto
+function abrirFactura() {
+  U.hoja = { t:'factura' }; U.fac = U.fac || { foto:'', items:[{ pid:'', cant:1, costo:'' }], gastos:[] };
+  pintarFactura();
+}
+function leerFactura() {
+  const F = U.fac; F.proveedor = ($('#f-prov') || {}).value || F.proveedor || ''; F.fecha = ($('#f-fecha') || {}).value || F.fecha || hoy();
+  document.querySelectorAll('[data-fi]').forEach(i => { const it = F.items[Number(i.dataset.k)]; if (it) it[i.dataset.fi] = i.value; });
+  document.querySelectorAll('[data-fg]').forEach(i => { const it = F.gastos[Number(i.dataset.k)]; if (it) it[i.dataset.fg] = i.value; });
+}
+function pintarFactura() {
+  const F = U.fac;
+  abrir('<div class="cabh"><div><p class="ceja">Compras</p><h2>Cargar factura</h2></div>' + cerrarBtn() + '</div>'
+    + '<div class="campo"><label>Foto de la factura (queda guardada en tu Drive)</label>' + (F.foto ? '<img src="' + F.foto + '" alt="Foto de la factura" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;border:1px solid var(--borde)">' : '') + '<label class="btn sec" style="cursor:pointer">' + ico(I.mas, 16) + (F.foto ? 'Cambiar foto' : 'Sacar o elegir foto') + '<input type="file" accept="image/*" capture="environment" id="f-foto" hidden></label></div>'
+    + '<div class="dos"><div class="campo"><label for="f-prov">Proveedor</label><input id="f-prov" value="' + esc(F.proveedor || '') + '" placeholder="Ej. Made in China"></div><div class="campo"><label for="f-fecha">Fecha</label><input id="f-fecha" type="date" max="' + hoy() + '" value="' + (F.fecha || hoy()) + '"></div></div>'
+    + '<h2>Productos</h2>' + F.items.map((it, k) => '<div class="tarjeta" style="padding:10px;display:flex;flex-direction:column;gap:8px"><div class="campo"><label for="fi-p' + k + '">Producto y color</label><select id="fi-p' + k + '" data-fi="pid" data-k="' + k + '">' + opcionesProd(it.pid) + '</select></div><div class="dos"><div class="campo"><label for="fi-c' + k + '">Unidades</label><input id="fi-c' + k + '" data-fi="cant" data-k="' + k + '" type="number" inputmode="numeric" min="1" value="' + esc(it.cant) + '"></div><div class="campo"><label for="fi-k' + k + '">Costo por unidad</label><input id="fi-k' + k + '" data-fi="costo" data-k="' + k + '" type="number" inputmode="decimal" min="0" value="' + esc(it.costo) + '"></div></div>' + (F.items.length > 1 ? '<button class="btn sec chico" data-a="f-quitar" data-k="' + k + '">Quitar</button>' : '') + '</div>').join('')
+    + '<div class="btns"><button class="btn sec chico" data-a="f-mas">' + ico(I.mas, 16) + 'Otro producto</button><button class="btn sec chico" data-a="f-gasto">' + ico(I.mas, 16) + 'Flete u otro gasto</button></div>'
+    + F.gastos.map((g, k) => '<div class="dos"><div class="campo"><label for="fg-c' + k + '">Gasto</label><input id="fg-c' + k + '" data-fg="concepto" data-k="' + k + '" value="' + esc(g.concepto) + '" placeholder="Flete"></div><div class="campo"><label for="fg-m' + k + '">Monto ($)</label><input id="fg-m' + k + '" data-fg="monto" data-k="' + k + '" type="number" inputmode="numeric" min="0" value="' + esc(g.monto) + '"></div></div>').join('')
+    + '<p class="sub" style="font-size:13px">Las unidades se suman al stock y el costo de cada producto se recalcula.</p>'
+    + '<span class="aviso" id="err-fac" hidden></span><div class="btns"><button class="btn sec" data-a="f-cancelar">Cancelar</button><button class="btn" data-a="f-ok">Cargar factura</button></div>');
+}
+async function fotoFactura(file) {
+  const im = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error('No pude abrir la foto')); i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .72);
+}
+function guardarFactura() {
+  leerFactura(); const F = U.fac, err = t => { const e = $('#err-fac'); e.textContent = t; e.hidden = false; };
+  const items = F.items.filter(x => x.pid).map(x => ({ pid:x.pid, cant:Number(x.cant), costo:x.costo === '' ? '' : Number(x.costo), texto:'' }));
+  const gastos = F.gastos.filter(g => g.concepto && Number(g.monto) > 0).map(g => ({ concepto:String(g.concepto).trim(), monto:Number(g.monto) }));
+  if (!items.length && !gastos.length) return err('Elegí al menos un producto.');
+  if (items.some(x => !(x.cant > 0) || !Number.isInteger(x.cant))) return err('Revisá las unidades: tienen que ser números enteros mayores que cero.');
+  soloStock({ action:'factura', items, gastos, proveedor:(F.proveedor || '').trim(), fecha:F.fecha ? F.fecha.split('-').reverse().join('/') : '', foto:F.foto || '' }, 'Factura cargada: ' + pl(items.reduce((s, x) => s + x.cant, 0), 'unidad', 'unidades') + ' al stock', '[data-a="f-ok"]', '#err-fac', () => { U.fac = null; });
+}
+// Foto de producto (con el recortador de fondo de Pirí Stock)
+function abrirFotoProd(pid) {
+  const p = P(pid); if (!p) return; U.hoja = { t:'foto', id:pid }; U.fp = { id:pid };
+  abrir('<div class="cabh"><div><p class="ceja">Foto</p><h2>' + esc(p.nombre) + '</h2></div>' + cerrarBtn() + '</div>'
+    + (p.variantes.length > 1 ? '<div class="campo"><label for="fp-color">¿De qué color es la foto?</label><select id="fp-color">' + p.variantes.map(v => '<option value="' + esc(v.id) + '">' + esc(v.color) + '</option>').join('') + '<option value="TODOS">Para todos los colores</option></select></div>' : '<input type="hidden" id="fp-color" value="' + esc(p.variantes[0].id) + '">')
+    + '<p class="sub">Sacala como te salga: la app <b>recorta el producto</b>, le pone <b>fondo blanco</b> y corrige la luz. Si ya tiene fondo blanco, la deja como está.</p>'
+    + '<div class="btns"><label class="btn" style="cursor:pointer">' + ico(I.mas, 18) + 'Sacar o elegir foto<input type="file" accept="image/*" id="fp-file" hidden></label><label class="btn sec" style="cursor:pointer">Subir tal cual<input type="file" accept="image/*" id="fp-tal" hidden></label></div>'
+    + '<div id="fp-prog"></div>');
+}
+async function procesarFotoProd(file, talCual) {
+  const pr = $('#fp-prog'), avance = (t, p) => { if (pr) pr.innerHTML = '<p class="sub" style="text-align:center">' + t + (p != null ? ' ' + Math.round(p * 100) + ' %' : '') + '</p>'; };
+  U.fp.destino = $('#fp-color').value;
+  try {
+    avance('Preparando la foto…');
+    let blob;
+    if (talCual) blob = await new Promise(ok => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); c.toBlob(ok, 'image/jpeg', .92); }; im.src = URL.createObjectURL(file); });
+    else { const m = await import((location.pathname.indexOf('/beta/') >= 0 ? '../' : './') + 'foto-pro.js'); const r = await m.fotoProfesional(file, avance); blob = r.pro || r.simple; }
+    U.fp.blob = blob; const u = URL.createObjectURL(blob);
+    abrir('<div class="cabh"><h2>¿Cómo quedó?</h2>' + cerrarBtn() + '</div><img src="' + u + '" alt="Vista previa de la foto" style="width:100%;border-radius:16px;border:1px solid var(--borde)">'
+      + '<span class="aviso" id="err-foto" hidden></span><div class="btns"><button class="btn sec" data-a="foto-otra">Elegir otra</button><button class="btn" data-a="foto-ok">Usar esta foto</button></div>');
+  } catch (e) { if (pr) pr.innerHTML = ''; toast('No se pudo procesar la foto: ' + e.message); }
+}
+async function subirFotoProd() {
+  if (U.ocupado) return; const p = P(U.fp.id), ids = U.fp.destino === 'TODOS' ? p.variantes.map(v => v.id) : [U.fp.destino];
+  const imagen = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(U.fp.blob); });
+  U.ocupado = true; const b = $('[data-a="foto-ok"]'); if (b) { b.disabled = true; b.textContent = 'Subiendo…'; }
+  try {
+    for (const id of ids) await pedir(API_S, { pin:leerPins().s, usuario:usuarioStock(), action:'foto', id, pos:0, imagen });
+    const r = await leerTodoReal(); ponerReal(r[0], r[1]); U.ocupado = false; cerrar(); pintar(); const np = DB.productos.find(x => x.variantes.some(v => v.id === ids[0])); if (np) abrirProd(np.id); toast('Foto guardada ✓');
+  } catch (e) { U.ocupado = false; if (b) { b.disabled = false; b.textContent = 'Usar esta foto'; } const er = $('#err-foto'); if (er) { er.textContent = e.message; er.hidden = false; } }
+}
+// Kits
+function abrirKit(nombre) {
+  const K = ((U.jsUlt || {}).kits) || {}, comp = nombre && K[nombre] ? K[nombre] : [];
+  U.hoja = { t:'kit' }; U.kit = { anterior:nombre || '', nombre:nombre || '', items:comp.length ? comp.map(c => ({ id:c.id, cant:c.cant })) : [{ id:'', cant:1 }, { id:'', cant:1 }] };
+  pintarKit();
+}
+function leerKit() { const n = $('#k-nombre'); if (n) U.kit.nombre = n.value; document.querySelectorAll('[data-ki]').forEach(i => { const it = U.kit.items[Number(i.dataset.k)]; if (it) it[i.dataset.ki] = i.value; }); }
+function pintarKit() {
+  const K = U.kit;
+  abrir('<div class="cabh"><div><p class="ceja">Kit</p><h2>' + (K.anterior ? 'Editar kit' : 'Armar un kit') + '</h2></div>' + cerrarBtn() + '</div>'
+    + '<p class="sub">Un kit junta varios productos (por ejemplo termo + mate + bombilla). Cuando vendés el kit, se descuenta cada pieza.</p>'
+    + '<div class="campo"><label for="k-nombre">Nombre del kit</label><input id="k-nombre" value="' + esc(K.nombre) + '" placeholder="Ej. Kit termo + mate negro"></div>'
+    + K.items.map((it, k) => '<div class="dos"><div class="campo"><label for="ki-p' + k + '">Pieza ' + (k + 1) + '</label><select id="ki-p' + k + '" data-ki="id" data-k="' + k + '">' + opcionesProd(it.id) + '</select></div><div class="campo"><label for="ki-c' + k + '">Cantidad</label><input id="ki-c' + k + '" data-ki="cant" data-k="' + k + '" type="number" inputmode="numeric" min="1" value="' + esc(it.cant) + '"></div></div>').join('')
+    + '<div class="btns"><button class="btn sec chico" data-a="k-mas">' + ico(I.mas, 16) + 'Otra pieza</button>' + (K.anterior ? '<button class="btn peligro chico" data-a="k-borrar">Borrar kit</button>' : '') + '</div>'
+    + '<span class="aviso" id="err-kit" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="k-ok">Guardar kit</button></div>');
+}
 function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab" data-r="' + r + '" aria-pressed="' + (k === r) + '">' + n + '</button>'; return '<div class="seg tabs-prod">' + t('productos', 'Stock') + t('catalogo', 'Catálogo') + t('compras', 'Compras') + t('desechos', 'Desechados') + '</div>'; }
 function vStock() {
   const un = DB.productos.reduce((s, p) => s + fisicoP(p), 0), val = DB.productos.reduce((s, p) => s + fisicoP(p) * p.costo, 0), rep = DB.productos.filter(p => estadoProd(p) !== 'ok').length;
   const c = (k, t, n) => '<button class="chip" data-a="fst" data-k="' + k + '" aria-pressed="' + (U.fst === k) + '">' + t + ' · ' + n + '</button>';
-  return '<div class="fila-tit"><div><p class="ceja">' + (U.real ? 'Datos reales · Pirí Stock' : 'Datos de prueba') + '</p><h1>Stock</h1></div><button class="btn chico sec" data-a="nuevo-prod">' + ico(I.mas, 16) + 'Producto</button></div>' + tabsProd('productos') + avisoSinAsignar() + '<p class="sub" style="font-size:14px">Cuántas unidades tenés de cada producto y color' + (U.real ? ', leído de tu planilla a las ' + horaDe(DB.cuando) : '') + '. Tocá uno para ver el detalle.</p>'
+  return '<div class="fila-tit"><div><p class="ceja">' + (U.real ? 'Datos reales · Pirí Stock' : 'Datos de prueba') + '</p><h1>Stock</h1></div><button class="btn chico sec" data-a="nuevo-prod">' + ico(I.mas, 16) + 'Producto</button>' + (U.real ? '<button class="btn chico sec" data-a="kit-nuevo">' + ico(I.mas, 16) + 'Kit</button>' : '') + '</div>' + tabsProd('productos') + avisoSinAsignar() + '<p class="sub" style="font-size:14px">Cuántas unidades tenés de cada producto y color' + (U.real ? ', leído de tu planilla a las ' + horaDe(DB.cuando) : '') + '. Tocá uno para ver el detalle.</p>'
     + '<div class="resumen"><div><strong>' + un + '</strong><span>unidades</span></div><div><strong>' + fmt(val) + '</strong><span>valor a costo</span></div><div><strong>' + rep + '</strong><span>a reponer</span></div></div>'
     + '<input class="buscar" id="qst" type="search" aria-label="Buscar producto o color" placeholder="Buscar producto o color" value="' + esc(U.qst) + '">'
     + '<div class="seg">' + c('todos', 'Todos', DB.productos.length) + c('ok', 'Disponibles', DB.productos.length - rep) + c('rep', 'Reponer', rep) + '</div>'
@@ -1298,8 +1404,9 @@ function vStock() {
 function vCompras() {
   const L = DB.compras.slice().reverse();
   return '<div><p class="ceja">Stock</p><h1>Compras</h1></div>' + tabsProd('compras') + '' + '<p class="sub" style="font-size:14px">Cada compra suma unidades al stock y recalcula el costo promedio del producto.</p>'
-    + '<div class="btns"><button class="btn" data-a="nueva-compra">' + ico(I.mas, 18) + 'Registrar compra</button></div>'
-    + (L.length ? '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + L.map(c => { const p = P(c.pid); return '<tr><td><b>' + esc(p ? p.nombre : 'Producto eliminado') + ' · ' + esc(c.color) + '</b><br><span class="sub">' + fcorta(c.fecha) + ' · ' + esc(c.proveedor || 'Sin proveedor') + ' · ' + c.cant + ' × ' + fmt(c.costo) + '</span></td><td class="num"><b>' + fmt(c.cant * c.costo) + '</b></td></tr>'; }).join('') + '</table></div>' : '<div class="tarjeta vacio">Todavía no hay compras.</div>');
+    + '<div class="btns"><button class="btn" data-a="nueva-compra">' + ico(I.mas, 18) + 'Registrar compra</button>' + (U.real ? '<button class="btn sec" data-a="factura">' + ico(I.bolsa, 18) + 'Cargar factura con foto</button>' : '') + '</div>'
+    + (U.real ? gastosHTML() : '')
+    + '<h2>Compras</h2>' + (L.length ? '<div class="tarjeta" style="padding:4px 14px"><table class="tabla">' + L.map(c => { const p = P(c.pid); return '<tr><td><b>' + esc(p ? p.nombre : 'Producto eliminado') + ' · ' + esc(c.color) + '</b><br><span class="sub">' + fcorta(c.fecha) + ' · ' + esc(c.proveedor || 'Sin proveedor') + ' · ' + c.cant + ' × ' + fmt(c.costo) + '</span></td><td class="num"><b>' + fmt(c.cant * c.costo) + '</b></td></tr>'; }).join('') + '</table></div>' : '<div class="tarjeta vacio">Todavía no hay compras.</div>');
 }
 function textoCatalogo() { return 'Pirí · Diseño Láser\nCatálogo\n\n' + DB.productos.filter(p => dispP(p) > 0).map(p => '• ' + p.nombre + ' — ' + fmt(p.precio) + '\n  Colores: ' + p.variantes.filter(v => disp(p, v) > 0).map(v => v.color).join(', ')).join('\n'); }
 function vCatalogo() {
@@ -1450,7 +1557,7 @@ function abrirProd(id) {
     + '<div class="resumen"><div><strong>' + fmt(p.precio) + '</strong><span>precio</span></div><div><strong>' + fmt(p.costo) + '</strong><span>costo promedio</span></div><div><strong>' + (p.precio ? Math.round((p.precio - p.costo) / p.precio * 100) : 0) + ' %</strong><span>margen</span></div></div>'
     + '<div class="tarjeta">' + p.variantes.map(v => { const r = reservado(p.id, v.color); return '<div class="var"><div><div class="n"><span class="punto" style="background:' + tono(v.color) + '"></span>' + esc(v.color) + ' ' + etq(estadoVar(p, v)) + '</div><div class="sub">' + v.stock + ' en mano · ' + r + ' reservadas · ' + (v.stock - r) + ' disponibles</div><div class="acc-var"><button class="btn chico vendi" data-a="vendi" data-id="' + p.id + '" data-c="' + esc(v.color) + '">− Vendí</button>' + (p.kit ? '' : '<button class="btn chico sec" data-a="conte" data-id="' + p.id + '" data-c="' + esc(v.color) + '"># Conté</button><button class="btn chico sec" data-a="compre" data-id="' + p.id + '" data-c="' + esc(v.color) + '">+ Compré</button>') + '</div></div>'
       + '<div class="pasos"><button class="pm" data-a="aj" data-id="' + p.id + '" data-c="' + esc(v.color) + '" data-d="-1" aria-label="Restar una unidad de ' + esc(v.color) + '"' + (v.stock - r <= 0 ? ' disabled' : '') + '>' + ico(I.menos, 18) + '</button><output>' + v.stock + '</output><button class="pm mas" data-a="aj" data-id="' + p.id + '" data-c="' + esc(v.color) + '" data-d="1" aria-label="Sumar una unidad de ' + esc(v.color) + '">' + ico(I.mas, 18) + '</button></div></div>'; }).join('') + '</div>'
-    + (p.kit ? '' : '<div class="btns"><button class="btn sec" data-a="desechar" data-id="' + p.id + '">' + ico(I.basura, 18) + 'Se estropeó: desechar unidades</button></div>')
+    + (p.kit ? (U.real ? '<div class="btns"><button class="btn sec" data-a="kit-editar" data-k="' + esc(p.nombre) + '">Editar las piezas del kit</button></div>' : '') : '<div class="btns"><button class="btn sec" data-a="desechar" data-id="' + p.id + '">' + ico(I.basura, 18) + 'Se estropeó: desechar unidades</button>' + (U.real ? '<button class="btn sec" data-a="foto-prod" data-id="' + p.id + '">Foto del producto</button>' : '') + '</div>')
     + '<p class="sub solo-prueba">Los botones + y − corrigen el conteo. Para mercadería nueva usá Registrar compra, así se actualiza el costo.</p>'
     + (p.kit ? '' : '<div class="tarjeta" style="padding:12px;display:flex;flex-direction:column;gap:10px"><b>Agregar un color</b>' + (U.real && p.variantes.length === 1 && p.variantes[0].color === 'Único' ? '<div class="campo"><label for="e-actual">Este producto todavía no tiene color. ¿De qué color es el que ya tenés?</label><input id="e-actual" placeholder="Ej. Negro"></div>' : '') + '<span class="sub">Tocá uno y queda agregado a este producto.</span><div class="seg">' + ['Negro','Blanco','Rosa','Celeste','Menta','Gris','Verde','Azul','Rojo','Lila','Beige','Acero'].filter(c => !p.variantes.some(v => v.color.toLowerCase() === c.toLowerCase())).map(c => '<button class="chip nuevo" data-a="color-add" data-id="' + p.id + '" data-c="' + c + '"><span class="punto" style="background:' + tono(c) + '"></span>' + c + '</button>').join('') + '</div>'
     + '<div class="fila-color"><div class="campo"><label for="e-color">Otro color</label><input id="e-color" placeholder="Ej. Bordó"></div><div class="campo"><label for="e-cant">Unidades</label><input id="e-cant" type="number" inputmode="numeric" min="0" value="0"></div><button class="btn chico" data-a="color-add" data-id="' + p.id + '">Agregar</button></div><span class="aviso" id="err-color" hidden></span></div>')
@@ -1497,6 +1604,11 @@ function repintarHoja() { const h = U.hoja; if (!h) return; if (h.t === 'venta')
 function tras(msg) { guardar(); const h = U.hoja; pintar(); if (h) { U.hoja = h; repintarHoja(); } toast(msg, true); }
 
 /* ============ Eventos ============ */
+document.addEventListener('change', async e => {
+  const t = e.target; if (!t.files || !t.files[0]) return;
+  if (t.id === 'f-foto') { leerFactura(); try { U.fac.foto = await fotoFactura(t.files[0]); } catch (er) { toast(er.message); } pintarFactura(); }
+  else if (t.id === 'fp-file' || t.id === 'fp-tal') procesarFotoProd(t.files[0], t.id === 'fp-tal');
+});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, d = el.dataset;
@@ -1525,6 +1637,22 @@ document.addEventListener('click', e => {
     case 'ir-informe': U.sub = 'informe'; U.rtab = U.rtab || 'todo'; ir('resultados'); break;
     case 'ir-reponer': U.fst = 'rep'; U.qst = ''; ir('productos'); break;
     case 'ir-tab': ir(d.r); break;
+    case 'gasto-nuevo': abrirGasto(); break;
+    case 'gasto-ok': { const c = $('#g-con').value.trim(), m = Number($('#g-monto').value), e = $('#err-gasto'); if (!c) { e.textContent = 'Escribí en qué gastaste.'; e.hidden = false; break; } if (!(m > 0)) { e.textContent = 'Poné cuánto gastaste.'; e.hidden = false; break; } soloStock({ action:'gasto', concepto:c, monto:m, nota:$('#g-nota').value.trim() }, 'Gasto anotado: ' + c + ' ' + fmt(m), '[data-a="gasto-ok"]', '#err-gasto'); break; }
+    case 'factura': abrirFactura(); break;
+    case 'f-mas': leerFactura(); U.fac.items.push({ pid:'', cant:1, costo:'' }); pintarFactura(); break;
+    case 'f-quitar': leerFactura(); U.fac.items.splice(Number(d.k), 1); pintarFactura(); break;
+    case 'f-gasto': leerFactura(); U.fac.gastos.push({ concepto:'Flete', monto:'' }); pintarFactura(); break;
+    case 'f-cancelar': U.fac = null; cerrar(); break;
+    case 'f-ok': guardarFactura(); break;
+    case 'foto-prod': abrirFotoProd(d.id); break;
+    case 'foto-otra': abrirFotoProd(U.fp.id); break;
+    case 'foto-ok': subirFotoProd(); break;
+    case 'kit-nuevo': abrirKit(''); break;
+    case 'kit-editar': abrirKit(d.k); break;
+    case 'k-mas': leerKit(); U.kit.items.push({ id:'', cant:1 }); pintarKit(); break;
+    case 'k-ok': { leerKit(); const K = U.kit, e = $('#err-kit'), items = K.items.filter(x => x.id && Number(x.cant) > 0).map(x => ({ id:x.id, cant:Number(x.cant) })); if (!K.nombre.trim()) { e.textContent = 'Poné el nombre del kit.'; e.hidden = false; break; } if (items.length < 2) { e.textContent = 'Un kit necesita al menos dos piezas.'; e.hidden = false; break; } soloStock({ action:'kit', nombre:K.nombre.trim(), anterior:K.anterior, items }, 'Kit guardado: ' + K.nombre.trim(), '[data-a="k-ok"]', '#err-kit'); break; }
+    case 'k-borrar': soloStock({ action:'kitBorrar', nombre:U.kit.anterior }, 'Kit borrado', '[data-a="k-borrar"]', '#err-kit'); break;
     case 'sin-asignar': abrirSinAsignar(); break;
     case 'asig-color': asignarReal({ action:'asignarColor', clave:d.k, pid:d.p }); break;
     case 'asig-prod': { const v = pendientesStock()[Number(d.i)], sel = $('#asig-' + d.i); if (!v || !sel || !sel.value) { toast('Elegí el producto.'); break; } asignarReal({ action:'asignar', texto:v.producto, destino:sel.value }); break; }
