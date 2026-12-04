@@ -555,7 +555,9 @@ const horaDe = t => { if (!t) return 'todavía no'; const d = new Date(t); retur
 function notaCostos() { return U.real && DB.sinCosto ? '<p class="nota">La ganancia es aproximada: ' + pl(DB.sinCosto, 'unidad vendida no tiene', 'unidades vendidas no tienen') + ' costo cargado en Pirí Stock.</p>' : ''; }
 function diaIso(f) { if (typeof f === 'string' && /^\d{4}-\d{2}-\d{2}/.test(f)) return f.slice(0, 10); const d = new Date(f); return isNaN(d) ? hoy() : iso(d); }
 async function pedir(url, cuerpo) {
-  let r; try { r = await fetch(url, { method:'POST', body:JSON.stringify(cuerpo) }); } catch (e) { throw new Error('No hay conexión con la planilla. Revisá internet y probá de nuevo.'); }
+  const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 45000);
+  let r; try { r = await fetch(url, { method:'POST', body:JSON.stringify(cuerpo), signal:ctl.signal }); } catch (e) { clearTimeout(reloj); throw new Error(e.name === 'AbortError' ? 'La planilla tardó demasiado en responder. Probá de nuevo.' : 'No hay conexión con la planilla. Revisá internet y probá de nuevo.'); }
+  clearTimeout(reloj);
   let j; try { j = await r.json(); } catch (e) { throw new Error('La planilla respondió algo que no se pudo leer.'); }
   if (!j.ok) throw new Error(j.error || 'La planilla devolvió un error.');
   return j;
