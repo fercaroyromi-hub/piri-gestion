@@ -764,7 +764,7 @@ async function accionReal(cuerpo, msg, cuerpo2) {
 /* ============ Estado de la interfaz ============ */
 const anioHoy = new Date().getFullYear();
 const U = { ruta:'inicio', F:{ anio:anioHoy, mes:'', vend:'', canal:'' }, sub:'informe', fped:'pend', qped:'', fst:'todos', qst:'', hoja:null, B:null };
-function borrador() { return { paso:1, q:'', sel:{}, items:{}, cliente:'', tel:'', canal:'WhatsApp', vendedor:'Fer', fecha:hoy(), notas:'', descuento:0, pago:'Efectivo', cobrado:false, estado:'prep' }; }
+function borrador() { return { paso:1, q:'', sel:{}, items:{}, cliente:'', tel:'', canal:'WhatsApp', vendedor:(lsGet('piri.stock.user') === 'Caro' ? 'Caro' : 'Fer'), fecha:hoy(), notas:'', descuento:0, pago:'Efectivo', cobrado:false, estado:'prep' }; }
 const RUTAS = ['inicio','pedidos','resultados','nueva','productos','compras','catalogo','desechos','ajustes'];
 const ALIAS = { stock:'productos', mas:'ajustes' };
 function ir(r) { if (r === 'ventas') r = U.sub === 'pedidos' ? 'pedidos' : 'resultados'; r = ALIAS[r] || r; if (location.hash.slice(1) === r) { pintar(); abrirPend(); } else location.hash = r; }
@@ -1221,6 +1221,7 @@ function vMas() {
   const f = (a, ic, t, s) => '<button class="accion" data-a="' + a + '"><span class="icono i-verde">' + ico(ic, 18) + '</span><span class="txt"><b>' + t + '</b><span class="sub">' + s + '</span></span>' + ico(I.flecha, 16) + '</button>';
   return '<div><p class="ceja">Configuración</p><h1>Ajustes</h1></div>'
     + '<div class="tarjeta">' + f('ayuda-ver', I.ok, 'Cómo se usa la app', 'Volver a mostrar la guía en Inicio') + '</div>'
+    + '<h2>¿Quién usa este celular?</h2><p class="sub" style="font-size:13px">Así los pedidos y movimientos de stock quedan a nombre de quien los hizo.</p><div class="seg">' + VEND.map(n => '<button class="chip" data-a="quien" data-k="' + n + '" aria-pressed="' + ((lsGet('piri.stock.user') || 'Fer') === n) + '">' + n + '</button>').join('') + '</div>'
     + '<h2>Apariencia</h2><div class="seg">' + [['cobre', 'Cobre'], ['color', 'Color'], ['piri', 'Pirí'], ['noche', 'Noche'], ['clasico', 'Clásico']].map(o => '<button class="chip" data-a="piel" data-k="' + o[0] + '" aria-pressed="' + (U.piel === o[0]) + '">' + o[1] + '</button>').join('') + '</div>'
     + '<h2>Seguridad</h2><p class="sub" style="font-size:14px">' + (hayCandado() ? 'La app pide tu PIN cada vez que la abrís.' : 'Ponele un PIN a la app: un solo PIN para entrar a todo.') + '</p><div class="btns"><button class="btn sec" data-a="candado">' + (hayCandado() ? 'Cambiar PIN' : 'Poner PIN') + '</button>' + (hayCandado() ? '<button class="btn sec" data-a="candado-quitar">Quitar PIN</button>' : '') + '</div>'
     + '<h2>Datos</h2><div class="seg"><button class="chip" data-a="modo" data-k="prueba" aria-pressed="' + !U.real + '">De prueba</button><button class="chip" data-a="modo" data-k="real" aria-pressed="' + !!U.real + '">Reales</button></div>'
@@ -1404,6 +1405,7 @@ document.addEventListener('click', e => {
     case 'ir-informe': U.sub = 'informe'; U.rtab = U.rtab || 'todo'; ir('resultados'); break;
     case 'ir-reponer': U.fst = 'rep'; U.qst = ''; ir('productos'); break;
     case 'ir-tab': ir(d.r); break;
+    case 'quien': lsSet('piri.stock.user', d.k); pintar(); toast('Este celular queda a nombre de ' + d.k); break;
     case 'desechar': abrirDesecho(d.id); break;
     case 'd-mot': U.dmot = d.k; document.querySelectorAll('[data-a="d-mot"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === d.k))); break;
     case 'desechar-ok': guardarDesecho(); break;
