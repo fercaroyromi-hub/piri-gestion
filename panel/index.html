@@ -710,7 +710,7 @@ function vSeguridad() {
     + '<div style="max-width:360px">' + (hay ? campo('cd-a', 'PIN actual') : '') + campo('cd-n', 'PIN nuevo') + campo('cd-r', 'Repetí el PIN nuevo')
     + (U.segMsg ? '<p class="' + (U.segOk ? 'c-turq' : 'err') + '" style="margin:4px 0 8px;font-size:13.5px">' + esc(U.segMsg) + '</p>' : '')
     + '<button class="btn" data-a="cd-guardar">Guardar PIN</button>' + (hay ? '<button class="btn2" data-a="cd-quitar">Quitar el PIN (pide el actual)</button>' : '') + '</div></div>';
-  h += '<div class="tarj"><div class="tarj-t"><b>Claves de conexión</b></div><p class="sub">Las claves que leen tus planillas (ventas y stock) se cambian desde <b>Pirí Gestión → Ajustes → Ver o cambiar claves</b>. Si las cambiás, esta app te las pide una vez en cada aparato.</p></div>';
+  h += '<div class="tarj"><div class="tarj-t"><b>Claves de conexión</b></div><p class="sub">Las claves que leen tus planillas (ventas y stock) se cambian desde <b>Pirí Gestión → Ajustes → Ver o cambiar claves</b>. Si las cambiás, esta app te las pide una vez en cada aparato.</p><button class="btn2" data-a="claves-pc" style="margin-top:10px">Escribir las claves en esta computadora</button></div>';
   return h;
 }
 async function guardarCandado() {
@@ -745,9 +745,10 @@ const TIT = { resumen:'Resumen', meses:'Mes a mes', prod:'Productos', clientes:'
 function pintar() {
   const R = document.getElementById('raiz');
   if (U.trabado) { if (!document.getElementById('cd-pin')) pantallaCandado(); return; }
+  if (U.claveMal || U.verClaves) { if (!document.getElementById('pin-v')) pantallaPin(U.claveMal ? U.error + ' Si las cambiaste en Pirí Gestión, escribí las nuevas.' : ''); return; }
   if (!U.datos) {
     if (U.cargando) { R.innerHTML = '<div class="carga"><div class="giro"></div>Trayendo tus números…</div>'; return; }
-    return pantallaPin();
+    return pantallaPin(U.error);
   }
   const foco = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.f === 'buscar';
   const activo = k => U.vista === k || (!esPC() && (U.vista === 'mp' || U.vista === 'seg') && k === 'resumen');
@@ -767,9 +768,9 @@ function pintar() {
 function pantallaPin(msg) {
   const p = leerPins();
   document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><img src="icon-192.png" alt=""><h1>Pirí Panel</h1><p>Escribí las dos claves de conexión: son las que pusiste al conectar Pirí Gestión con tus planillas (no el PIN de bloqueo de la app). Se piden una sola vez en cada aparato.</p>'
-    + '<label class="campo"><span>Clave de conexión de ventas</span><input id="pin-v" type="text" inputmode="numeric" autocomplete="one-time-code" name="clave-ventas-piri" data-lpignore="true" spellcheck="false" placeholder="Ej.: 2929" value="' + esc(p.v) + '"></label>'
-    + '<label class="campo"><span>Clave de conexión de stock</span><input id="pin-s" type="text" inputmode="numeric" autocomplete="one-time-code" name="clave-stock-piri" data-lpignore="true" spellcheck="false" value="' + esc(p.s) + '"></label>'
-    + '<button class="btn" data-a="entrar">Entrar</button>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : '') + '</div></div>';
+    + '<label class="campo"><span>Clave de conexión de ventas</span><input id="pin-v" type="text" inputmode="numeric" autocomplete="one-time-code" name="clave-ventas-piri" data-lpignore="true" spellcheck="false" value="' + esc(U.claveMal ? '' : p.v) + '"></label>'
+    + '<label class="campo"><span>Clave de conexión de stock</span><input id="pin-s" type="text" inputmode="numeric" autocomplete="one-time-code" name="clave-stock-piri" data-lpignore="true" spellcheck="false" value="' + esc(U.claveMal ? '' : p.s) + '"></label>'
+    + '<button class="btn" data-a="entrar">Entrar</button>' + (U.verClaves && !U.claveMal && U.datos ? '<button class="btn2" data-a="claves-volver">Volver</button>' : '') + (msg ? '<p class="err">' + esc(msg) + '</p>' : '') + '</div></div>';
 }
 function descargarPDF() {
   const antes = document.title;
@@ -800,7 +801,8 @@ async function cargar(forzar) {
     U.datos = armar(c.ml, c.dir);
   } catch (e) {
     U.error = e.message;
-    if (!U.datos) { U.cargando = false; return pantallaPin(e.message); }
+    if (/no es correcta/i.test(e.message)) U.claveMal = true;
+    if (!U.datos) { U.cargando = false; return pintar(); }
   }
   U.cargando = false; pintar();
 }
@@ -837,7 +839,9 @@ document.addEventListener('click', e => {
     case 'cd-guardar': guardarCandado(); break;
     case 'cd-quitar': quitarCandado(); break;
     case 'tema': { const t = document.documentElement.dataset.tema === 'claro' ? '' : 'claro'; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; lsSet('piri.panel.pref', JSON.stringify({ tema:t })); document.querySelector('meta[name=theme-color]').content = t ? '#F5F2EC' : '#0E1416'; break; }
-    case 'entrar': { const v = document.getElementById('pin-v').value.replace(/\D/g, ''), s = document.getElementById('pin-s').value.replace(/\D/g, ''); if (!v || !s) return pantallaPin('Escribí las dos claves.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); cargar(true); break; }
+    case 'entrar': { const v = document.getElementById('pin-v').value.replace(/\D/g, ''), s = document.getElementById('pin-s').value.replace(/\D/g, ''); if (!v || !s) return pantallaPin('Escribí las dos claves.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); U.claveMal = false; U.verClaves = false; U.error = ''; cargar(true); break; }
+    case 'claves-pc': U.verClaves = true; pintar(); window.scrollTo(0, 0); break;
+    case 'claves-volver': U.verClaves = false; pintar(); break;
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cd-pin') { entrarCandado(); return; } if (e.key === 'Enter' && e.target.id === 'cd-r') { guardarCandado(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ir],[data-v][role=button]')) { e.preventDefault(); e.target.click(); } });
