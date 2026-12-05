@@ -106,7 +106,7 @@ button{cursor:pointer;background:none;border:0}
 .sel{position:relative;flex:1}
 .sel select{appearance:none;width:100%;background:var(--capa);border:1px solid var(--borde);border-radius:12px;padding:10px 34px 10px 12px;font-weight:600}
 .sel::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border:solid var(--suave);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
-.chips{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto;scrollbar-width:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .chip{padding:7px 13px;border-radius:999px;border:1px solid var(--borde);font-size:13px;font-weight:600;color:var(--suave);white-space:nowrap}
 .chip.on{background:var(--tinta);color:var(--fondo);border-color:var(--tinta)}
 
@@ -236,6 +236,46 @@ button{cursor:pointer;background:none;border:0}
 @keyframes g{to{transform:rotate(360deg)}}
 .vacio{padding:24px 0;text-align:center;color:var(--suave);font-size:14px}
 .pie{color:var(--tenue);font-size:11.5px;text-align:center;margin:26px 0 10px}
+
+/* Gráfico tocable */
+.gm{cursor:pointer}
+.gm .hit{fill:transparent}
+.graf.sel .gm:not(.on) .b{opacity:.35}
+.gm-det{margin-top:10px;font-size:13px;background:var(--capa2);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;line-height:1.55}
+/* Columnas que solo entran en la compu */
+.col-pc{display:none}
+@media (min-width:1000px){ .tabla .col-pc{display:table-cell} }
+.kpi[data-ir]{cursor:pointer}
+.kpi[data-ir]:hover{border-color:var(--borde2)}
+.alerta{background:var(--coral-f);border:1px solid color-mix(in srgb,var(--coral) 30%,transparent);color:var(--tinta);border-radius:14px;padding:12px 14px;font-size:13.5px;margin-top:12px;line-height:1.45}
+.alerta[data-ir]{cursor:pointer}
+.alerta b{color:var(--coral)}
+.solo-print{display:none}
+
+/* PDF (Imprimir → Guardar como PDF): fondo blanco, sin menús ni botones */
+@page{size:A4;margin:12mm}
+@media print{
+  :root,:root[data-tema]{color-scheme:light;--fondo:#fff;--capa:#fff;--capa2:#F6F3EE;--borde:#E2DBCF;--borde2:#CFC5B4;--tinta:#172022;--suave:#55625E;--tenue:#7D8783;--turq:#0E7C74;--turq2:#0E7C74;--turq-f:#DDF1EE;--oro:#94650E;--oro-f:#F6EBCF;--coral:#B8432B;--coral-f:#FBE5DE;--azul:#2F5FA8;--azul-f:#E2EBF8}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
+  html,body{background:#fff!important;font-size:12.5px}
+  body{padding:0!important}
+  .nav,.lateral,.icob,.aviso,.no-print,.buscar,.mas,.chip:not(.on),.pie,.btn2,.graf+.nota{display:none!important}
+  .app{max-width:none!important;margin:0!important;padding:0!important}
+  .cab{position:static!important;padding:0 0 6px!important;background:none!important}
+  .cab .logo{display:block!important;width:34px;height:34px}
+  .cab .marca b{font-size:20px!important}
+  .solo-print{display:block;font-size:11px;color:var(--suave);margin-top:6px;padding-bottom:8px;border-bottom:1px solid var(--borde)}
+  .filtros{display:none}
+  .kpis,.app .dest{grid-template-columns:repeat(4,1fr)!important;gap:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.grid2>*{margin-top:0!important}
+  .grid21{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;margin-top:10px}.grid21>*{margin-top:0!important}
+  .solo-pc{display:block!important}
+  .hero{display:grid;grid-template-columns:1fr 1.2fr;gap:8px 28px;align-items:end;background:#0F6C66!important;border-color:#0F6C66!important}
+  .mp{background:#1F4583!important}
+  .tarj,.kpi,.hero,.mp,.venta,.rank li,tr{break-inside:avoid}
+  .scroll{overflow:visible;margin:0;padding:0}
+  .kpi strong{font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -246,11 +286,12 @@ button{cursor:pointer;background:none;border:0}
 const API_V = 'https://script.google.com/macros/s/AKfycbyS6x8fnIvUPxDH9Y_zm_z2rwaJ5sf2lFP4rTuQoGxR9h-R1i2U-lfOR4ViKI98c-84/exec';
 const API_S = 'https://script.google.com/macros/s/AKfycbxCyZEmU8_eqwXoPPWfVz4u1X6NGV-yWTRwROb2FHJ4CwRFjvTXbIqe0Y_qQ9cz71YI/exec';
 const LS_CACHE = 'piri.panel.datos';
+const CADA_ML = 30 * 60 * 1000, CADA_DIR = 10 * 60 * 1000; // Mercado Libre cambia una vez por noche; las directas en cualquier momento
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
 function leerPins() { let p = null; try { p = JSON.parse(lsGet('piri.gestion.pins') || 'null'); } catch (e) {} return { v:(p && p.v) || lsGet('piri.pin') || '', s:(p && p.s) || lsGet('piri.stock.pin') || '' }; }
+function leerCache() { try { const c = JSON.parse(lsGet(LS_CACHE) || 'null'); if (c && c.cuando && !c.cuandoML) { c.cuandoML = c.cuandoDir = c.cuando; } return c; } catch (e) { return null; } }
 
 async function pedir(url, cuerpo) {
   const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 45000);
@@ -263,7 +304,7 @@ async function pedir(url, cuerpo) {
 }
 
 /* ============ Estado ============ */
-const U = { datos:null, cargando:false, error:'', vista:'resumen', anio:'', mes:'', canal:'todo', buscar:'', limite:40, verCanc:false, prodVista:'modelos', orden:{} };
+const U = { datos:null, cargando:false, error:'', vista:'resumen', anio:'', mes:'', canal:'todo', buscar:'', limite:40, prodVista:'modelos', orden:{}, gm:{} };
 const esPC = () => window.matchMedia('(min-width:1000px)').matches;
 const hoyD = new Date();
 U.anio = String(hoyD.getFullYear());
@@ -274,15 +315,47 @@ const MES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','
 const MESC = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const fmt = n => '$ ' + Math.round(n).toLocaleString('es-UY');
 const fmtK = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : a >= 1000 ? Math.round(n / 1000) + ' mil' : String(Math.round(n)); };
+const fK = n => esPC() ? fmt(n) : fmtK(n);
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const pl = (n, a, b) => n.toLocaleString('es-UY') + ' ' + (n === 1 ? a : b);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const nrm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 const titulo = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const esEnvio = n => /^ENV[IÍ]O/i.test(String(n || '').trim());
 function diaIso(f) { if (typeof f === 'string' && /^\d{4}-\d{2}-\d{2}/.test(f)) return f.slice(0, 10); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(f || '')); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); const d = new Date(f); return isNaN(d) ? '' : iso(d); }
 function fechaLarga(s) { const m = /(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/.exec(s || ''); if (!m) return s || ''; return Number(m[3]) + ' de ' + MES[m[2] - 1].toLowerCase() + (m[4] ? ' a las ' + m[4] + ':' + m[5] : ''); }
 function fechaDe(s) { s = String(s || ''); let m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/.exec(s); if (m) return new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5]); m = /(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/.exec(s); if (m) return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); const d = new Date(s); return isNaN(d) ? null : d; }
+
+/* ============ Nombres de productos de ventas directas ============
+   Junta el mismo producto escrito de distintas formas ("ESTYCHE BLANC0" = "ESTUCHE BLANCO").
+   Nunca junta productos con números distintos (900 ml ≠ 1300 ml). */
+const VACIAS = { DE:1, CON:1, Y:1, EN:1, LA:1, EL:1, PARA:1, SIN:0 };
+function claveProd(s) {
+  return nrm(s).replace(/([A-Z])0(?=[A-Z]|\b)/g, '$1O').replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(w => w && !VACIAS[w]).map(w => w.length > 3 && /S$/.test(w) && !/\d/.test(w) ? w.slice(0, -1) : w).join(' ');
+}
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 99;
+  let prev = Array.from({ length:b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[b.length];
+}
+function unificarNombres(nombres) {
+  const cuenta = {}, ejemplo = {};
+  for (const n of nombres) { const k = claveProd(n); if (!k) continue; cuenta[k] = (cuenta[k] || 0) + 1; ejemplo[k] = ejemplo[k] || {}; ejemplo[k][n] = (ejemplo[k][n] || 0) + 1; }
+  const claves = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || a.length - b.length), grupos = [], de = {};
+  for (const k of claves) {
+    const dig = (k.match(/\d+/g) || []).join(','), tol = k.length >= 8 ? Math.max(1, Math.floor(k.length * 0.12)) : 0;
+    const g = tol ? grupos.find(g => g.dig === dig && lev(g.k, k) <= tol) : null;
+    if (g) { g.miembros.push(k); de[k] = g; } else { const ng = { k, dig, miembros:[k] }; grupos.push(ng); de[k] = ng; }
+  }
+  // Para mostrar: el nombre más usado; si empatan, el que tiene palabras más comunes (así gana "Bambú" sobre "Bamnú")
+  const frec = {}; for (const n of nombres) for (const w of claveProd(n).split(' ')) frec[w] = (frec[w] || 0) + 1;
+  const puntaje = n => claveProd(n).split(' ').reduce((s, w) => s + Math.min(frec[w] || 0, 50), 0);
+  const limpio = n => titulo(String(n).replace(/([A-Za-zÁÉÍÓÚáéíóú])0(?=[A-Za-zÁÉÍÓÚáéíóú]|\b)/g, '$1o').replace(/\s*\.\s*/g, ' ').replace(/\s+/g, ' ').trim());
+  for (const g of grupos) { const votos = {}; for (const m of g.miembros) for (const n in ejemplo[m]) votos[n] = (votos[n] || 0) + ejemplo[m][n]; g.nombre = limpio(Object.keys(votos).sort((a, b) => votos[b] - votos[a] || puntaje(b) - puntaje(a))[0]); }
+  return n => { const g = de[claveProd(n)]; return g ? g.nombre : limpio(n); };
+}
 
 /* ============ Armado de datos ============ */
 const ML_COLS = ['orden','fecha','comp','pub','pubId','modelo','cat','unid','bruto','com','env','reem','neto','costo','estado'];
@@ -298,32 +371,39 @@ function armar(ml, dir) {
     if (/cancel/i.test(o.estado)) D.canc.push(o); else D.ml.push(o);
   }
   D.mp.sort((a, b) => a.fecha < b.fecha ? 1 : -1);
-  const OK = { 'En preparación':1, 'Pronto':1, 'Entregado':1 };
+  // Acepta las ventas tal como vienen de la planilla o como las guardó Pirí Gestión en el teléfono
+  const OK = { 'En preparación':1, 'Pronto':1, 'Entregado':1, prep:1, listo:1, entregado:1 };
   for (const v of dir || []) {
     if (!OK[v.estado]) continue;
-    const items = (v.items || []).map(i => ({ nombre:String(i.producto || ''), cant:Number(i.cantidad) || 0, precio:Number(i.precio) || 0 }));
-    const suma = items.reduce((s, i) => s + i.cant * i.precio, 0), tot = Number(v.total) || suma;
-    D.dir.push({ id:String(v.id), dia:diaIso(v.fecha), cliente:String(v.cliente || 'Sin nombre'), vendedor:String(v.vendedor || ''), canalD:String(v.canal || ''), estado:v.estado, cobrado:!!v.cobrado, sena:Number(v.sena) || 0, total:tot, items, canal:'dir', unid:items.reduce((s, i) => s + (/^ENV[IÍ]O/i.test(i.nombre) ? 0 : i.cant), 0) });
+    const items = (v.items || []).map(i => ({ nombre:String(i.producto != null ? i.producto : i.nombre || ''), cant:Number(i.cantidad != null ? i.cantidad : i.cant) || 0, precio:Number(i.precio) || 0 }));
+    const suma = items.reduce((s, i) => s + i.cant * i.precio, 0), tot = Number(v.total) || Math.max(0, suma - (Number(v.descuento) || 0));
+    const sena = Math.min(tot, Number(v.sena) || 0), cobrado = !!v.cobrado;
+    D.dir.push({ id:String(v.id), dia:diaIso(v.fecha || v.dia), cliente:String(v.cliente || 'Sin nombre'), vendedor:String(v.vendedor || ''), canalD:String(v.canal || ''), cobrado, sena, total:tot, cob:cobrado ? tot : sena, pend:cobrado ? 0 : tot - sena, items, canal:'dir', unid:items.reduce((s, i) => s + (esEnvio(i.nombre) ? 0 : i.cant), 0) });
   }
+  const nombre = unificarNombres(D.dir.flatMap(v => v.items.filter(i => !esEnvio(i.nombre)).map(i => i.nombre)));
+  D.dir.forEach(v => v.items.forEach(i => i.grupo = esEnvio(i.nombre) ? 'Envío' : nombre(i.nombre)));
   D.ml.sort((a, b) => a.fecha < b.fecha ? 1 : -1); D.dir.sort((a, b) => a.dia < b.dia ? 1 : -1);
   return D;
 }
 function anios() { const s = new Set([String(hoyD.getFullYear())]); for (const v of U.datos.ml) s.add(v.dia.slice(0, 4)); for (const v of U.datos.dir) s.add(v.dia.slice(0, 4)); return [...s].filter(Boolean).sort().reverse(); }
 const enPeriodo = (dia, anio, mes) => (!anio || dia.slice(0, 4) === anio) && (mes === '' || Number(dia.slice(5, 7)) - 1 === Number(mes));
 function periodo(anio = U.anio, mes = U.mes) { const D = U.datos; return { ml:D.ml.filter(v => enPeriodo(v.dia, anio, mes)), dir:D.dir.filter(v => enPeriodo(v.dia, anio, mes)), canc:D.canc.filter(v => enPeriodo(v.dia, anio, mes)) }; }
+/* Ingresos netos = lo que depositó ML + lo cobrado por fuera. NO descuenta lo que cuestan los productos. */
 function resumen(P) {
-  const r = { nML:P.ml.length, unid:0, brutoML:0, netoML:0, cobraML:0, com:0, env:0, costo:0, conCosto:0, netoConCosto:0, brutoConCosto:0, nD:P.dir.length, totD:0, porCobrar:0, unidD:0 };
-  for (const v of P.ml) { r.unid += v.unid; r.brutoML += v.bruto; r.netoML += v.neto; r.cobraML += v.com + v.env + v.reem; r.com += v.com; r.env += v.env + v.reem; if (v.costo != null) { r.conCosto++; r.costo += v.costo; r.netoConCosto += v.neto; r.brutoConCosto += v.bruto; } }
-  for (const v of P.dir) { r.totD += v.total; r.unidD += v.unid; if (!v.cobrado) r.porCobrar += Math.max(0, v.total - v.sena); }
+  const r = { nML:P.ml.length, unid:0, brutoML:0, netoML:0, cobraML:0, com:0, env:0, costo:0, conCosto:0, netoConCosto:0, brutoConCosto:0, nD:P.dir.length, totD:0, cobD:0, porCobrar:0, unidD:0 };
+  const sinCosto = {};
+  for (const v of P.ml) { r.unid += v.unid; r.brutoML += v.bruto; r.netoML += v.neto; r.cobraML += v.com + v.env + v.reem; r.com += v.com; r.env += v.env + v.reem; if (v.costo != null) { r.conCosto++; r.costo += v.costo; r.netoConCosto += v.neto; r.brutoConCosto += v.bruto; } else sinCosto[v.modelo] = (sinCosto[v.modelo] || 0) + v.neto; }
+  for (const v of P.dir) { r.totD += v.total; r.cobD += v.cob; r.porCobrar += v.pend; r.unidD += v.unid; }
   r.ganancia = r.netoConCosto - r.costo; r.margen = pct(r.ganancia, r.brutoConCosto);
-  r.bruto = r.brutoML + r.totD; r.queda = r.netoML + r.totD; r.pctML = pct(r.cobraML, r.brutoML);
+  r.sinCostoMods = Object.keys(sinCosto).length; r.sinCostoNeto = Object.values(sinCosto).reduce((s, n) => s + n, 0);
+  r.bruto = r.brutoML + r.totD; r.ingresos = r.netoML + r.cobD; r.pctML = pct(r.cobraML, r.brutoML);
   return r;
 }
 function porMes(anio) {
-  const M = Array.from({ length:12 }, (_, i) => ({ i, nML:0, brutoML:0, netoML:0, cobraML:0, totD:0, nD:0, ganancia:0, conCosto:0 }));
-  for (const v of U.datos.ml) if (v.dia.slice(0, 4) === anio) { const m = M[Number(v.dia.slice(5, 7)) - 1]; m.nML++; m.brutoML += v.bruto; m.netoML += v.neto; m.cobraML += v.com + v.env + v.reem; if (v.costo != null) { m.conCosto++; m.ganancia += v.neto - v.costo; } }
-  for (const v of U.datos.dir) if (v.dia.slice(0, 4) === anio) { const m = M[Number(v.dia.slice(5, 7)) - 1]; m.nD++; m.totD += v.total; }
-  M.forEach(m => m.queda = m.netoML + m.totD);
+  const M = Array.from({ length:12 }, (_, i) => ({ i, nML:0, brutoML:0, netoML:0, cobraML:0, totD:0, cobD:0, pend:0, nD:0 }));
+  for (const v of U.datos.ml) if (v.dia.slice(0, 4) === anio) { const m = M[Number(v.dia.slice(5, 7)) - 1]; m.nML++; m.brutoML += v.bruto; m.netoML += v.neto; m.cobraML += v.com + v.env + v.reem; }
+  for (const v of U.datos.dir) if (v.dia.slice(0, 4) === anio) { const m = M[Number(v.dia.slice(5, 7)) - 1]; m.nD++; m.totD += v.total; m.cobD += v.cob; m.pend += v.pend; }
+  M.forEach(m => m.ingresos = m.netoML + m.cobD);
   return M;
 }
 
@@ -336,11 +416,12 @@ const I = {
   ventas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
   recarga:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
   mp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M16 15h2.5"/></svg>',
-  tema:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+  tema:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>'
 };
 
 /* ============ Piezas ============ */
-function kpi(eti, valor, nota, clase) { return '<div class="kpi"><span class="eti">' + eti + '</span><strong class="num ' + (clase || '') + '">' + valor + '</strong><small>' + nota + '</small></div>'; }
+function kpi(eti, valor, nota, clase, ir) { return '<div class="kpi"' + (ir ? ' data-ir="' + ir + '" role="button" tabindex="0"' : '') + '><span class="eti">' + eti + '</span><strong class="num ' + (clase || '') + '">' + valor + '</strong><small>' + nota + '</small></div>'; }
 function filtros(conMes = true) {
   const a = anios();
   return '<div class="filtros"><label class="sel"><select data-f="anio" aria-label="Año">' + a.map(x => '<option value="' + x + '"' + (x === U.anio ? ' selected' : '') + '>' + x + '</option>').join('') + '<option value=""' + (U.anio === '' ? ' selected' : '') + '>Todo el historial</option></select></label>'
@@ -353,23 +434,35 @@ function aviso() {
   const txt = U.cargando ? 'Actualizando…' : U.error ? U.error + ' · mostrando lo último guardado' : (f ? 'Mercado Libre al ' + fechaLarga(iso(f) + ' ' + String(f.getHours()).padStart(2, '0') + ':' + String(f.getMinutes()).padStart(2, '0')) + (viejo ? ' · la PC no lo sube hace más de un día' : ' · se actualiza solo cada noche') : 'Sin fecha de actualización');
   return '<div class="aviso' + (U.error || viejo ? ' mal' : '') + '"><span class="pun"></span><span>' + esc(txt) + '</span>' + (U.cargando ? '' : '<button data-a="recargar">Actualizar</button>') + '</div>';
 }
+function avisoCostos(r) {
+  if (!r.sinCostoMods) return '';
+  return '<div class="alerta" data-ir="costos" role="button"><b>Faltan costos de ' + pl(r.sinCostoMods, 'modelo', 'modelos') + '.</b> Suman ' + fmt(r.sinCostoNeto) + ' de lo que te depositó Mercado Libre y no entran en la ganancia.<span class="no-print"> Tocá para ver cuáles.</span></div>';
+}
 
-/* Gráfico mensual: barras apiladas (ML neto + directas) y línea de meta */
-function grafMensual(M, meta, grande) {
+/* Gráfico mensual: barras apiladas (ML neto + directas cobradas + por cobrar) y línea de meta.
+   Tocando una barra se ven los montos del mes. */
+function grafMensual(M, meta, grande, id) {
   const W = esPC() ? (grande ? 900 : 560) : 340, H = esPC() ? (grande ? 260 : 230) : 170, pl_ = 4, pb = 22, pt = 10, bw = (W - pl_ * 2) / 12;
-  const max = Math.max(meta || 0, ...M.map(m => m.queda), 1) * 1.08;
-  const y = v => pt + (H - pt - pb) * (1 - v / max);
-  let s = '<svg class="graf" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Lo que te quedó cada mes">';
+  const max = Math.max(meta || 0, ...M.map(m => m.ingresos + m.pend), 1) * 1.08;
+  const y = v => pt + (H - pt - pb) * (1 - v / max), alto = v => (H - pt - pb) * (v / max);
+  const sel = U.gm[id], hay = sel != null;
+  let s = '<svg class="graf' + (hay ? ' sel' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Ingresos netos de cada mes">';
   for (let k = 1; k <= 3; k++) { const v = max / 3.24 * k, yy = y(v); s += '<line class="lin" x1="0" x2="' + W + '" y1="' + yy + '" y2="' + yy + '"/><text x="' + (W - 2) + '" y="' + (yy - 3) + '" text-anchor="end">' + fmtK(v) + '</text>'; }
-  const mesHoy = U.anio === String(hoyD.getFullYear()) ? hoyD.getMonth() : -1;
+  const mesHoy = (U.anio || String(hoyD.getFullYear())) === String(hoyD.getFullYear()) ? hoyD.getMonth() : -1;
   M.forEach((m, i) => {
-    const x = pl_ + i * bw + bw * .18, w = bw * .64, h1 = (H - pt - pb) * (m.netoML / max), h2 = (H - pt - pb) * (m.totD / max), base = H - pb;
-    if (m.netoML) s += '<rect x="' + x + '" y="' + (base - h1) + '" width="' + w + '" height="' + h1 + '" rx="2" fill="var(--turq)"><title>' + MES[i] + ' · Mercado Libre ' + fmt(m.netoML) + '</title></rect>';
-    if (m.totD) s += '<rect x="' + x + '" y="' + (base - h1 - h2) + '" width="' + w + '" height="' + h2 + '" rx="2" fill="var(--azul)"><title>' + MES[i] + ' · Directas ' + fmt(m.totD) + '</title></rect>';
-    s += '<text x="' + (x + w / 2) + '" y="' + (H - 6) + '" text-anchor="middle"' + (i === mesHoy ? ' style="fill:var(--oro);font-weight:700"' : '') + '>' + (esPC() ? MESC[i] : MESC[i][0]) + '</text>';
+    const x = pl_ + i * bw + bw * .18, w = bw * .64, base = H - pb, h1 = alto(m.netoML), h2 = alto(m.cobD), h3 = alto(m.pend);
+    s += '<g class="gm' + (sel === i ? ' on' : '') + '" data-gm="' + id + ':' + i + '"><rect class="hit" x="' + (pl_ + i * bw) + '" y="0" width="' + bw + '" height="' + H + '"/>';
+    if (m.netoML) s += '<rect class="b" x="' + x + '" y="' + (base - h1) + '" width="' + w + '" height="' + h1 + '" rx="2" fill="var(--turq)"/>';
+    if (m.cobD) s += '<rect class="b" x="' + x + '" y="' + (base - h1 - h2) + '" width="' + w + '" height="' + h2 + '" rx="2" fill="var(--azul)"/>';
+    if (m.pend) s += '<rect class="b" x="' + x + '" y="' + (base - h1 - h2 - h3) + '" width="' + w + '" height="' + h3 + '" rx="2" fill="var(--oro)" opacity=".75"/>';
+    s += '<text x="' + (x + w / 2) + '" y="' + (H - 6) + '" text-anchor="middle"' + (i === mesHoy || sel === i ? ' style="fill:var(--oro);font-weight:700"' : '') + '>' + (esPC() ? MESC[i] : MESC[i][0]) + '</text></g>';
   });
   if (meta) s += '<line class="meta" x1="0" x2="' + W + '" y1="' + y(meta) + '" y2="' + y(meta) + '"/>';
-  return s + '</svg><div class="leyenda" style="color:var(--suave);margin-top:8px"><span><i class="pt" style="background:var(--turq)"></i>Mercado Libre (neto)</span><span><i class="pt" style="background:var(--azul)"></i>Ventas directas</span>' + (meta ? '<span><i class="pt" style="background:var(--oro)"></i>Meta ML ' + fmt(meta) + '</span>' : '') + '</div>';
+  s += '</svg>';
+  if (hay) { const m = M[sel];
+    s += '<div class="gm-det"><b>' + MES[sel] + '</b> · Mercado Libre ' + fmt(m.netoML) + ' · Directas cobradas ' + fmt(m.cobD) + (m.pend ? ' · <span class="c-oro">Por cobrar ' + fmt(m.pend) + '</span>' : '') + '<br><b>Ingresos netos ' + fmt(m.ingresos) + '</b>' + (meta ? ' · Mercado Libre cubrió el ' + pct(m.netoML, meta) + ' % de la meta' : '') + ' · ' + pl(m.nML + m.nD, 'venta', 'ventas') + '</div>'; }
+  else s += '<p class="nota">Tocá una barra para ver los montos de ese mes.</p>';
+  return s + '<div class="leyenda" style="color:var(--suave);margin-top:8px"><span><i class="pt" style="background:var(--turq)"></i>Mercado Libre (neto)</span><span><i class="pt" style="background:var(--azul)"></i>Directas cobradas</span>' + (M.some(m => m.pend) ? '<span><i class="pt" style="background:var(--oro);opacity:.75"></i>Por cobrar</span>' : '') + (meta ? '<span><i class="pt" style="background:var(--oro)"></i>Meta ML ' + fmt(meta) + '</span>' : '') + '</div>';
 }
 
 /* Tabla ordenable (escritorio). cols: [clave, título, {izq, fmt, html, cls}] */
@@ -387,25 +480,27 @@ function tablaOrd(id, cols, filas, porDefecto, limite) {
 function vResumen() {
   const D = U.datos, P = periodo(), r = resumen(P);
   let h = aviso() + filtros();
-  h += '<div class="hero"><div><span class="eti">Te quedó en ' + esc(nombrePeriodo()) + '</span><div class="hero-n num">' + fmt(r.queda) + '</div>'
-    + '<div class="hero-s">Vendiste ' + fmt(r.bruto) + ' en total · ' + pl(r.nML + r.nD, 'venta', 'ventas') + '</div></div><div>'
-    + '<div class="reparto"><i style="width:' + pct(r.netoML, r.bruto) + '%;background:#3CC6B9"></i><i style="width:' + pct(r.totD, r.bruto) + '%;background:#7FA7E8"></i><i style="width:' + pct(r.cobraML, r.bruto) + '%;background:#F0775D"></i></div>'
-    + '<div class="leyenda"><span><i class="pt" style="background:#3CC6B9"></i>Mercado Libre ' + fmt(r.netoML) + '</span><span><i class="pt" style="background:#7FA7E8"></i>Directas ' + fmt(r.totD) + '</span><span><i class="pt" style="background:#F0775D"></i>Se llevó ML ' + fmt(r.cobraML) + '</span></div></div></div>';
+  h += '<div class="hero"><div><span class="eti">Ingresos netos en ' + esc(nombrePeriodo()) + '</span><div class="hero-n num">' + fmt(r.ingresos) + '</div>'
+    + '<div class="hero-s">Lo que te depositó Mercado Libre más lo que cobraste por fuera. Todavía no le resta lo que te cuestan los productos.</div></div><div>'
+    + '<div class="hero-s" style="margin-bottom:10px">Vendiste ' + fmt(r.bruto) + ' en total · ' + pl(r.nML + r.nD, 'venta', 'ventas') + '</div>'
+    + '<div class="reparto"><i style="width:' + (r.netoML / (r.bruto || 1) * 100) + '%;background:#3CC6B9"></i><i style="width:' + (r.cobD / (r.bruto || 1) * 100) + '%;background:#7FA7E8"></i><i style="width:' + (r.porCobrar / (r.bruto || 1) * 100) + '%;background:#E9BE62"></i><i style="width:' + (r.cobraML / (r.bruto || 1) * 100) + '%;background:#F0775D"></i></div>'
+    + '<div class="leyenda"><span><i class="pt" style="background:#3CC6B9"></i>Mercado Libre ' + fmt(r.netoML) + '</span><span><i class="pt" style="background:#7FA7E8"></i>Directas cobradas ' + fmt(r.cobD) + '</span>' + (r.porCobrar ? '<span><i class="pt" style="background:#E9BE62"></i>Por cobrar ' + fmt(r.porCobrar) + '</span>' : '') + '<span><i class="pt" style="background:#F0775D"></i>Se llevó ML ' + fmt(r.cobraML) + '</span></div></div></div>';
+  const parcial = r.sinCostoMods > 0;
   h += '<div class="kpis">'
     + kpi('Vendido en ML', fmt(r.brutoML), pl(r.nML, 'venta', 'ventas') + ' · ' + pl(r.unid, 'unidad', 'unidades'))
-    + kpi('Te depositó ML', fmt(r.netoML), 'Después de comisiones y envíos', 'c-turq')
-    + kpi('Se llevó ML', fmt(r.cobraML), r.pctML + ' % de lo vendido · comisión ' + fmt(r.com), 'c-coral')
-    + kpi('Ventas directas', fmt(r.totD), pl(r.nD, 'pedido', 'pedidos') + ' por WhatsApp e Instagram', 'c-azul')
-    + kpi('Ganancia real ML', r.conCosto ? fmt(r.ganancia) : '—', r.conCosto ? 'Margen ' + r.margen + ' % · de ' + pl(r.conCosto, 'venta', 'ventas') + ' con costo' : 'Cargá costos en Ajustes del Excel', 'c-oro')
-    + kpi('Por cobrar', fmt(r.porCobrar), r.porCobrar ? 'Ventas directas sin cobrar' : 'Todo cobrado', r.porCobrar ? 'c-coral' : '')
+    + kpi('Te depositó ML', fmt(r.netoML), 'Ya descontadas comisiones y envíos', 'c-turq')
+    + kpi('Se llevó ML', fmt(r.cobraML), r.pctML + ' % · comisión ' + fmt(r.com) + ' · envíos ' + fmt(r.env), 'c-coral')
+    + kpi('Ventas directas', fmt(r.totD), r.porCobrar ? fmt(r.cobD) + ' cobrado · ' + fmt(r.porCobrar) + ' por cobrar' : pl(r.nD, 'pedido', 'pedidos') + ' · todo cobrado', 'c-azul')
+    + kpi(parcial ? 'Ganancia ML (parcial)' : 'Ganancia real ML', r.conCosto ? fmt(r.ganancia) : '—', r.conCosto ? 'Margen ' + r.margen + ' % · solo ' + pl(r.conCosto, 'venta', 'ventas') + ' de ' + r.nML + (parcial ? ' · <b class="c-coral">faltan costos</b>' : '') : 'Cargá costos en Ajustes del Excel', 'c-oro', 'costos')
+    + kpi('Por cobrar', fmt(r.porCobrar), r.porCobrar ? 'Ventas directas sin cobrar' : 'Todo cobrado', r.porCobrar ? 'c-oro' : '')
     + kpi('Ticket promedio ML', fmt(r.nML ? r.brutoML / r.nML : 0), 'Lo que paga cada comprador')
     + kpi('Canceladas ML', String(P.canc.length), P.canc.length ? fmt(P.canc.reduce((s, v) => s + v.bruto, 0)) + ' que no entraron' : 'Ninguna en el período')
-    + '</div>';
+    + '</div>' + avisoCostos(r);
   h += '<div class="grid2">' + metaMes() + tarjetaMP(true) + '</div>';
   h += destacados(P);
   const A = U.anio || String(hoyD.getFullYear());
-  h += '<div class="grid21"><div class="tarj"><div class="tarj-t"><b>Lo que te quedó mes a mes · ' + A + '</b><button class="sub" data-v="meses" style="color:var(--turq);font-weight:600">Ver tabla</button></div>' + grafMensual(porMes(A), D.meta) + '</div>'
-    + '<div class="tarj solo-pc"><div class="tarj-t"><b>Top 5 modelos</b><button class="sub" data-v="prod" style="color:var(--turq);font-weight:600">Ver todos</button></div><ol class="rank">' + agrupaModelos(P.ml).slice(0, 5).map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.nombre) + '</span><span class="rk-v num">' + fmt(g.neto) + '</span></div><div class="rk-s"><span>' + pl(g.unid, 'unidad', 'unidades') + '</span></div></li>').join('') + '</ol></div></div>';
+  h += '<div class="grid21"><div class="tarj"><div class="tarj-t"><b>Ingresos netos mes a mes · ' + A + '</b><button class="sub no-print" data-v="meses" style="color:var(--turq);font-weight:600">Ver tabla</button></div>' + grafMensual(porMes(A), D.meta, false, 'res') + '</div>'
+    + '<div class="tarj solo-pc"><div class="tarj-t"><b>Top 5 modelos</b><button class="sub no-print" data-v="prod" style="color:var(--turq);font-weight:600">Ver todos</button></div><ol class="rank">' + agrupaModelos(P.ml).slice(0, 5).map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.nombre) + '</span><span class="rk-v num">' + fmt(g.neto) + '</span></div><div class="rk-s"><span>' + pl(g.unid, 'unidad', 'unidades') + '</span>' + (g.ganancia == null ? '<span class="c-coral">sin costo</span>' : '<span class="c-oro">ganancia ' + fmt(g.ganancia) + '</span>') + '</div></li>').join('') + '</ol></div></div>';
   return h;
 }
 function metaMes() {
@@ -417,7 +512,7 @@ function metaMes() {
     + '<div class="fila"><span><b class="num" style="font-size:20px">' + fmt(r.netoML) + '</b> <span class="sub">(' + av + ' %)</span></span><span class="sub">día ' + d + ' de ' + dias + '</span></div>'
     + '<div class="meta-b"><i style="width:' + av + '%"></i><em style="left:' + esperado + '%"></em></div>'
     + '<div class="fila"><span class="sub">Si seguís a este ritmo: <b class="num ' + (ok ? 'c-turq' : 'c-coral') + '">' + fmt(proy) + '</b></span><span class="sub">' + (ok ? 'Vas bien' : 'Faltan ' + fmt(Math.max(0, D.meta - r.netoML))) + '</span></div>'
-    + '<p class="nota">La rayita dorada marca dónde deberías estar hoy para llegar justo.</p></div>';
+    + '<p class="nota">La rayita dorada marca dónde deberías estar hoy para llegar justo. Con pocos días del mes, la proyección todavía puede cambiar mucho.</p></div>';
 }
 function tarjetaMP(corta) {
   const mp = U.datos.mp; if (!mp.length) return corta ? '' : '<div class="vacio">Todavía no hay saldo de Mercado Pago anotado. Mandale una captura a Claude y se carga esa noche.</div>';
@@ -425,11 +520,11 @@ function tarjetaMP(corta) {
   const cambio = ant ? (s.disp + s.lib) - (ant.disp + ant.lib) : null;
   return '<div class="mp" style="margin-top:12px' + (corta ? ';cursor:pointer' : '') + '"' + (corta ? ' data-v="mp" role="button"' : '') + '><span class="eti">Mercado Pago · total en la cuenta</span><div class="mp-n num">' + fmt(s.disp + s.lib) + '</div>'
     + '<div class="mp-g"><div><small>Disponible</small><b class="num">' + fmt(s.disp) + '</b></div><div><small>A liberar</small><b class="num">' + fmt(s.lib) + '</b></div></div>'
-    + '<div class="mp-p">Anotado el ' + esc(fechaLarga(s.fecha)) + (dias != null && dias >= 2 ? ' · <b>hace ' + dias + ' días</b>' : '') + (cambio != null ? ' · ' + (cambio >= 0 ? '+' : '−') + fmt(Math.abs(cambio)).replace('$ ', '$ ') + ' desde la anterior' : '') + (corta ? ' · tocá para ver el historial' : '') + '</div></div>';
+    + '<div class="mp-p">Anotado el ' + esc(fechaLarga(s.fecha)) + (dias != null && dias >= 2 ? ' · <b>hace ' + dias + ' días</b>' : '') + (cambio != null ? ' · ' + (cambio >= 0 ? '+' : '−') + fmt(Math.abs(cambio)) + ' desde la anterior' : '') + (corta ? '<span class="no-print"> · tocá para ver el historial</span>' : '') + '</div></div>';
 }
 function destacados(P) {
   const mod = agrupaModelos(P.ml), top = mod[0];
-  const A = U.anio || String(hoyD.getFullYear()), M = porMes(A), mejor = M.reduce((a, b) => b.queda > a.queda ? b : a, M[0]);
+  const A = U.anio || String(hoyD.getFullYear()), M = porMes(A), mejor = M.reduce((a, b) => b.ingresos > a.ingresos ? b : a, M[0]);
   const d = hoyD.getDate(), m = hoyD.getMonth(), a = hoyD.getFullYear(), pm = m ? m - 1 : 11, pa = m ? a : a - 1;
   const netoEntre = (y, mm, dd) => U.datos.ml.filter(v => v.dia.slice(0, 4) === String(y) && Number(v.dia.slice(5, 7)) - 1 === mm && Number(v.dia.slice(8, 10)) <= dd).reduce((s, v) => s + v.neto, 0);
   const act = netoEntre(a, m, d), prev = netoEntre(pa, pm, d), varp = prev ? Math.round((act / prev - 1) * 100) : null;
@@ -437,49 +532,52 @@ function destacados(P) {
   const tot = Object.keys(comp).length, rep = Object.values(comp).filter(n => n > 1).length;
   return '<div class="dest">'
     + kpi('Modelo que más deja', top ? esc(top.nombre) : '—', top ? fmt(top.neto) + ' netos · ' + pl(top.unid, 'unidad', 'unidades') : 'Sin ventas ML', 'c-oro')
-    + kpi('Mejor mes ' + A, mejor && mejor.queda ? MES[mejor.i] : '—', mejor && mejor.queda ? fmt(mejor.queda) + ' entre ML y directas' : '')
-    + kpi(MESC[m] + ' vs ' + MESC[pm] + ' (1 al ' + d + ')', varp == null ? '—' : (varp >= 0 ? '+' : '') + varp + ' %', 'Neto ML: ' + fmt(act) + ' contra ' + fmt(prev), varp == null ? '' : varp >= 0 ? 'c-turq' : 'c-coral')
+    + kpi('Mejor mes ' + A, mejor && mejor.ingresos ? MES[mejor.i] : '—', mejor && mejor.ingresos ? fmt(mejor.ingresos) + ' de ingresos netos' : '')
+    + kpi(MESC[m] + ' vs ' + MESC[pm] + ' (1 al ' + d + ')', varp == null ? '—' : (varp >= 0 ? '+' : '') + varp + ' %', 'Neto ML: ' + fmt(act) + ' contra ' + fmt(prev) + (d <= 7 ? ' · pocos días, puede cambiar' : ''), varp == null ? '' : varp >= 0 ? 'c-turq' : 'c-coral')
     + kpi('Clientes que repiten', rep + ' de ' + tot, tot ? pct(rep, tot) + ' % volvió a comprar' : '')
     + '</div>';
 }
-const fK = n => esPC() ? fmt(n) : fmtK(n);
 function vMeses() {
   const A = U.anio || String(hoyD.getFullYear()), M = porMes(A), D = U.datos, mesHoy = A === String(hoyD.getFullYear()) ? hoyD.getMonth() : 99;
   let h = aviso() + filtros(false);
-  h += '<div class="tarj">' + grafMensual(M, D.meta, true) + '</div>';
+  h += '<div class="tarj">' + grafMensual(M, D.meta, true, 'mes') + '</div>';
   const filas = M.filter(m => m.i <= mesHoy && (m.nML || m.nD || m.i === mesHoy));
-  const T = filas.reduce((t, m) => { for (const k of ['nML','brutoML','netoML','cobraML','totD','nD','queda']) t[k] = (t[k] || 0) + m[k]; return t; }, {});
-  h += '<h2 class="h2">Mes a mes · ' + A + '</h2><div class="tarj"><div class="scroll"><table class="tabla"><thead><tr><th>Mes</th><th>Ventas</th><th>Neto ML</th><th>Directas</th><th>Te quedó</th><th>vs ant.</th>' + (D.meta ? '<th>Meta</th>' : '') + '</tr></thead><tbody>';
-  filas.forEach((m, k) => { const ant = k ? filas[k - 1].queda : null, v = ant ? Math.round((m.queda / ant - 1) * 100) : null;
-    h += '<tr' + (m.i === mesHoy ? ' class="hoy"' : '') + '><td>' + MESC[m.i] + '</td><td class="num">' + (m.nML + m.nD) + '</td><td class="num">' + fK(m.netoML) + '</td><td class="num">' + fK(m.totD) + '</td><td class="num"><b>' + fmt(m.queda) + '</b></td><td class="num ' + (v == null ? '' : v >= 0 ? 'up' : 'down') + '">' + (v == null ? '—' : (v >= 0 ? '+' : '') + v + '%') + '</td>' + (D.meta ? '<td class="num">' + pct(m.netoML, D.meta) + '%</td>' : '') + '</tr>'; });
-  h += '<tr class="tot"><td>Total</td><td class="num">' + ((T.nML || 0) + (T.nD || 0)) + '</td><td class="num">' + fK(T.netoML || 0) + '</td><td class="num">' + fK(T.totD || 0) + '</td><td class="num">' + fmt(T.queda || 0) + '</td><td></td>' + (D.meta ? '<td></td>' : '') + '</tr></tbody></table></div><p class="nota">Neto ML = lo que depositó Mercado Libre. Meta = qué parte de la meta de ' + fmt(D.meta) + ' cubrió Mercado Libre ese mes. ' + (esPC() ? '' : 'Montos "mil" redondeados.') + '</p></div>';
-  // Anual
+  const T = filas.reduce((t, m) => { for (const k of ['nML','netoML','cobD','pend','nD','ingresos']) t[k] = (t[k] || 0) + m[k]; return t; }, {});
+  const mt = D.meta ? '<th class="col-pc">Meta</th>' : '';
+  h += '<h2 class="h2">Mes a mes · ' + A + '</h2><div class="tarj"><div class="scroll"><table class="tabla"><thead><tr><th>Mes</th><th class="col-pc">Ventas</th><th>Neto ML</th><th>Directas</th><th>Ingresos</th><th>vs ant.</th>' + mt + '</tr></thead><tbody>';
+  filas.forEach((m, k) => { const ant = k ? filas[k - 1].ingresos : null, v = ant ? Math.round((m.ingresos / ant - 1) * 100) : null;
+    h += '<tr' + (m.i === mesHoy ? ' class="hoy"' : '') + '><td>' + MESC[m.i] + '</td><td class="num col-pc">' + (m.nML + m.nD) + '</td><td class="num">' + fK(m.netoML) + '</td><td class="num">' + fK(m.cobD) + (m.pend ? '<span class="c-oro" title="Por cobrar">*</span>' : '') + '</td><td class="num"><b>' + fmt(m.ingresos) + '</b></td><td class="num ' + (v == null ? '' : v >= 0 ? 'up' : 'down') + '">' + (v == null ? '—' : (v >= 0 ? '+' : '') + v + '%') + '</td>' + (D.meta ? '<td class="num col-pc">' + pct(m.netoML, D.meta) + '%</td>' : '') + '</tr>'; });
+  h += '<tr class="tot"><td>Total</td><td class="num col-pc">' + ((T.nML || 0) + (T.nD || 0)) + '</td><td class="num">' + fK(T.netoML || 0) + '</td><td class="num">' + fK(T.cobD || 0) + '</td><td class="num">' + fmt(T.ingresos || 0) + '</td><td></td>' + (D.meta ? '<td class="col-pc"></td>' : '') + '</tr></tbody></table></div>'
+    + '<p class="nota">Ingresos = Neto ML (lo que depositó Mercado Libre) + Directas cobradas. No descuenta lo que cuestan los productos.' + (T.pend ? ' <span class="c-oro">*</span> Ese mes hay ventas sin cobrar (' + fmt(T.pend) + ' en total en el año), que no se suman hasta que se cobran.' : '') + (esPC() ? ' Meta = qué parte de los ' + fmt(D.meta) + ' cubrió Mercado Libre.' : ' Montos "mil" redondeados.') + '</p></div>';
   const As = anios().slice().reverse();
-  h += '<h2 class="h2">Año a año</h2><div class="tarj"><div class="scroll"><table class="tabla"><thead><tr><th>Año</th><th>Ventas</th><th>Vendido</th><th>Se llevó ML</th><th>Te quedó</th></tr></thead><tbody>';
-  for (const a of As) { const r = resumen(periodo(a, '')); if (!r.nML && !r.nD) continue; h += '<tr><td>' + a + '</td><td class="num">' + (r.nML + r.nD) + '</td><td class="num">' + fmt(r.bruto) + '</td><td class="num c-coral">' + fmt(r.cobraML) + '</td><td class="num"><b>' + fmt(r.queda) + '</b></td></tr>'; }
-  h += '</tbody></table></div></div>';
+  h += '<h2 class="h2">Año a año</h2><div class="tarj"><div class="scroll"><table class="tabla"><thead><tr><th>Año</th><th>Ventas</th><th>Vendido</th><th>Se llevó ML</th><th>Ingresos netos</th></tr></thead><tbody>';
+  for (const a of As) { const r = resumen(periodo(a, '')); if (!r.nML && !r.nD) continue; h += '<tr><td>' + a + '</td><td class="num">' + (r.nML + r.nD) + '</td><td class="num">' + fK(r.bruto) + '</td><td class="num c-coral">' + fK(r.cobraML) + '</td><td class="num"><b>' + fmt(r.ingresos) + '</b></td></tr>'; }
+  h += '</tbody></table></div>' + (As.length < 3 ? '<p class="nota">El historial de Mercado Libre empieza en diciembre de 2025, así que 2025 tiene un solo mes.</p>' : '') + '</div>';
   return h;
 }
 function agrupaModelos(L, clave = 'modelo') {
   const G = {};
-  for (const v of L) { const k = v[clave] || 'Sin dato'; const g = G[k] || (G[k] = { nombre:k, cat:v.cat, n:0, unid:0, bruto:0, neto:0, costo:0, conCosto:0, netoCC:0, ult:'', pubs:new Set() }); g.n++; g.unid += v.unid; g.bruto += v.bruto; g.neto += v.neto; if (v.costo != null) { g.conCosto++; g.costo += v.costo; g.netoCC += v.neto; } if (v.dia > g.ult) g.ult = v.dia; if (v.pubId) g.pubs.add(v.pubId); }
+  for (const v of L) { const k = v[clave] || 'Sin dato'; const g = G[k] || (G[k] = { nombre:k, cat:v.cat, n:0, unid:0, bruto:0, neto:0, costo:0, conCosto:0, netoCC:0, unidCC:0, ult:'' }); g.n++; g.unid += v.unid; g.bruto += v.bruto; g.neto += v.neto; if (v.costo != null) { g.conCosto++; g.costo += v.costo; g.netoCC += v.neto; g.unidCC += v.unid; } if (v.dia > g.ult) g.ult = v.dia; }
   const arr = Object.values(G).sort((a, b) => b.neto - a.neto), tot = arr.reduce((s, g) => s + g.neto, 0); let acc = 0;
   arr.forEach(g => { acc += g.neto; g.clase = acc - g.neto < tot * .8 ? 'A' : acc - g.neto < tot * .95 ? 'B' : 'C'; g.dias = g.ult ? Math.floor((hoyD - new Date(g.ult + 'T12:00')) / 864e5) : null; g.ganancia = g.conCosto ? g.netoCC - g.costo : null; });
   return arr;
 }
 function agrupaDirectas(L) {
   const G = {};
-  for (const v of L) for (const i of v.items) { if (/^ENV[IÍ]O/i.test(i.nombre.trim())) continue; const k = nrm(i.nombre); const g = G[k] || (G[k] = { nombre:titulo(i.nombre), n:0, unid:0, total:0, ult:'' }); g.n++; g.unid += i.cant; g.total += i.cant * i.precio; if (v.dia > g.ult) g.ult = v.dia; }
+  for (const v of L) for (const i of v.items) { if (esEnvio(i.nombre)) continue; const k = i.grupo; const g = G[k] || (G[k] = { nombre:k, n:0, unid:0, total:0, ult:'', variantes:new Set() }); g.n++; g.unid += i.cant; g.total += i.cant * i.precio; g.variantes.add(nrm(i.nombre)); if (v.dia > g.ult) g.ult = v.dia; }
   return Object.values(G).sort((a, b) => b.total - a.total);
 }
+const NOTA_ABC = '<p class="nota"><span class="tag a">A</span> los que hacen el 80 % de tu plata · <span class="tag b">B</span> el 15 % siguiente · <span class="tag c">C</span> el resto. En coral: más de 45 días sin venderse.</p>';
 function vProductos() {
   const P = periodo();
-  let h = aviso() + filtros() + chips('prodVista', [['modelos', 'Modelos ML'], ['cats', 'Categorías'], ['pubs', 'Publicaciones'], ['dir', 'Ventas directas']]);
+  let h = aviso() + filtros() + chips('prodVista', [['modelos', 'Modelos ML'], ['cats', 'Categorías'], ['pubs', 'Publicaciones'], ['costos', 'Costos'], ['dir', 'Ventas directas']]);
+  if (U.prodVista === 'costos') return h + vCostos(P);
   if (U.prodVista === 'dir') {
     const G = agrupaDirectas(P.dir), max = Math.max(1, ...G.map(g => g.total));
     if (!G.length) return h + '<div class="vacio">No hay ventas directas en ' + esc(nombrePeriodo()) + '.</div>';
-    if (esPC()) return h + '<div class="tarj"><div class="tarj-t"><b>Lo más vendido por fuera</b><span class="sub">Tocá el título de una columna para ordenar</span></div>' + tablaOrd('prod-dir', [['nombre', 'Producto', { izq:true, html:g => '<span class="celda-t">' + esc(g.nombre) + '</span>' }], ['unid', 'Unidades', { fmt:v => v.toLocaleString('es-UY') }], ['n', 'Pedidos'], ['total', 'Vendido', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['ult', 'Última venta', { fmt:v => esc(fechaLarga(v)) }]], G, { k:'total', asc:false }) + '<p class="nota">Agrupado por el nombre que se cargó en la app; si un producto aparece dos veces es porque se escribió distinto.</p></div>';
-    return h + '<div class="tarj"><div class="tarj-t"><b>Lo más vendido por fuera</b><span class="sub">' + pl(G.length, 'producto', 'productos') + '</span></div><ol class="rank">' + G.slice(0, 40).map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.nombre) + '</span><span class="rk-v num c-azul">' + fmt(g.total) + '</span></div><div class="rk-s"><span>' + pl(g.unid, 'unidad', 'unidades') + '</span><span>' + pl(g.n, 'pedido', 'pedidos') + '</span><span>último ' + esc(fechaLarga(g.ult)) + '</span></div><div class="barra"><i style="width:' + pct(g.total, max) + '%;background:var(--azul)"></i></div></li>').join('') + '</ol><p class="nota">Agrupado por el nombre que se cargó en la app; si un producto aparece dos veces es porque se escribió distinto.</p></div>';
+    const nota = '<p class="nota">Los nombres escritos de forma parecida se juntan solos (por ejemplo "Estyche Blanc0" con "Estuche Blanco"). Los que tienen medidas distintas nunca se juntan.</p>';
+    if (esPC()) return h + '<div class="tarj"><div class="tarj-t"><b>Lo más vendido por fuera</b><span class="sub">Tocá el título de una columna para ordenar</span></div>' + tablaOrd('prod-dir', [['nombre', 'Producto', { izq:true, html:g => '<span class="celda-t">' + esc(g.nombre) + '</span>' + (g.variantes.size > 1 ? ' <span class="tag c" title="Escrito de ' + g.variantes.size + ' formas">' + g.variantes.size + ' formas</span>' : '') }], ['unid', 'Unidades', { fmt:v => v.toLocaleString('es-UY') }], ['n', 'Pedidos'], ['total', 'Vendido', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['ult', 'Última venta', { fmt:v => esc(fechaLarga(v)) }]], G, { k:'total', asc:false }) + nota + '</div>';
+    return h + '<div class="tarj"><div class="tarj-t"><b>Lo más vendido por fuera</b><span class="sub">' + pl(G.length, 'producto', 'productos') + '</span></div><ol class="rank">' + G.slice(0, 40).map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.nombre) + '</span><span class="rk-v num c-azul">' + fmt(g.total) + '</span></div><div class="rk-s"><span>' + pl(g.unid, 'unidad', 'unidades') + '</span><span>' + pl(g.n, 'pedido', 'pedidos') + '</span><span>último ' + esc(fechaLarga(g.ult)) + '</span></div><div class="barra"><i style="width:' + pct(g.total, max) + '%;background:var(--azul)"></i></div></li>').join('') + '</ol>' + nota + '</div>';
   }
   const clave = U.prodVista === 'cats' ? 'cat' : U.prodVista === 'pubs' ? 'pub' : 'modelo', G = agrupaModelos(P.ml, clave), max = Math.max(1, ...G.map(g => g.neto));
   if (!G.length) return h + '<div class="vacio">No hay ventas de Mercado Libre en ' + esc(nombrePeriodo()) + '.</div>';
@@ -489,63 +587,88 @@ function vProductos() {
     G.forEach(g => { g.part = tot ? g.neto / tot * 100 : 0; g.margen = g.ganancia != null && g.bruto ? g.ganancia / g.bruto * 100 : null; g.netoU = g.unid ? g.neto / g.unid : 0; });
     const cols = [['nombre', { modelo:'Modelo', cat:'Categoría', pub:'Publicación' }[clave], { izq:true, html:g => '<span class="celda-t" title="' + esc(g.nombre) + '">' + esc(g.nombre) + '</span>' }]];
     if (clave !== 'cat') cols.push(['clase', 'Clase', { izq:true, html:g => '<span class="tag ' + g.clase.toLowerCase() + '">' + g.clase + '</span>' }]);
-    cols.push(['unid', 'Unidades', { fmt:v => v.toLocaleString('es-UY') }], ['bruto', 'Vendido', { fmt:fmt }], ['neto', 'Te dejó', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['part', '% del total', { fmt:v => v.toFixed(1).replace('.', ',') + ' %' }], ['netoU', 'Neto por unidad', { fmt:fmt }], ['ganancia', 'Ganancia', { fmt:v => v == null ? '<span class="c-suave">—</span>' : '<span class="c-oro">' + fmt(v) + '</span>' }], ['margen', 'Margen', { fmt:v => v == null ? '<span class="c-suave">—</span>' : Math.round(v) + ' %' }], ['dias', 'Sin vender', { fmt:v => v == null ? '—' : v === 0 ? 'hoy' : pl(v, 'día', 'días'), cls:g => g.dias > 45 ? 'c-coral' : '' }]);
-    return h + '<div class="tarj"><div class="tarj-t"><b>' + tit + '</b><span class="sub">Tocá el título de una columna para ordenar</span></div>' + tablaOrd('prod-' + clave, cols, G, { k:'neto', asc:false }) + (clave !== 'cat' ? '<p class="nota"><span class="tag a">A</span> los que hacen el 80 % de tu plata · <span class="tag b">B</span> el 15 % siguiente · <span class="tag c">C</span> el resto. En coral: más de 45 días sin venderse.</p>' : '') + '</div>';
+    cols.push(['unid', 'Unidades', { fmt:v => v.toLocaleString('es-UY') }], ['bruto', 'Vendido', { fmt:fmt }], ['neto', 'Te dejó', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['part', '% del total', { fmt:v => v.toFixed(1).replace('.', ',') + ' %' }], ['netoU', 'Neto por unidad', { fmt:fmt }], ['ganancia', 'Ganancia', { fmt:v => v == null ? '<span class="c-coral">sin costo</span>' : '<span class="c-oro">' + fmt(v) + '</span>' }], ['margen', 'Margen', { fmt:v => v == null ? '<span class="c-suave">—</span>' : Math.round(v) + ' %' }], ['dias', 'Sin vender', { fmt:v => v == null ? '—' : v === 0 ? 'hoy' : pl(v, 'día', 'días'), cls:g => g.dias > 45 ? 'c-coral' : '' }]);
+    return h + '<div class="tarj"><div class="tarj-t"><b>' + tit + '</b><span class="sub">Tocá el título de una columna para ordenar</span></div>' + tablaOrd('prod-' + clave, cols, G, { k:'neto', asc:false }) + (clave !== 'cat' ? NOTA_ABC : '') + '</div>';
   }
   h += '<div class="tarj"><div class="tarj-t"><b>' + tit + '</b><span class="sub">ordenado por lo que te deja</span></div><ol class="rank">';
   h += G.slice(0, 60).map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.nombre) + '</span><span class="rk-v num">' + fmt(g.neto) + '</span></div><div class="rk-s">'
     + (clave !== 'cat' ? '<span class="tag ' + g.clase.toLowerCase() + '">' + g.clase + '</span>' : '')
     + '<span>' + pl(g.unid, 'unidad', 'unidades') + '</span><span>vendido ' + fmt(g.bruto) + '</span>'
-    + (g.ganancia != null ? '<span class="c-oro">ganancia ' + fmt(g.ganancia) + '</span>' : '')
+    + (g.ganancia != null ? '<span class="c-oro">ganancia ' + fmt(g.ganancia) + '</span>' : (clave === 'modelo' ? '<span class="c-coral">sin costo</span>' : ''))
     + (g.dias != null ? '<span' + (g.dias > 45 ? ' class="c-coral"' : '') + '>' + (g.dias === 0 ? 'vendido hoy' : 'hace ' + pl(g.dias, 'día', 'días')) + '</span>' : '') + '</div><div class="barra"><i style="width:' + pct(g.neto, max) + '%"></i></div></li>').join('');
-  h += '</ol>' + (clave !== 'cat' ? '<p class="nota"><span class="tag a">A</span> los que hacen el 80 % de tu plata · <span class="tag b">B</span> el 15 % siguiente · <span class="tag c">C</span> el resto. En coral: más de 45 días sin venderse.</p>' : '') + '</div>';
+  h += '</ol>' + (clave !== 'cat' ? NOTA_ABC : '') + '</div>';
   return h;
+}
+/* Costos por modelo: de lectura. Se cargan en la hoja Ajustes del Excel y llegan con la subida de cada noche. */
+function vCostos(P) {
+  const G = agrupaModelos(P.ml);
+  G.forEach(g => { g.costoU = g.unidCC ? g.costo / g.unidCC : null; g.netoU = g.unid ? g.neto / g.unid : 0; g.ganU = g.costoU != null ? g.netoCC / g.unidCC - g.costoU : null; g.margen = g.ganancia != null && g.bruto ? g.ganancia / g.bruto * 100 : null; g.falta = g.costoU == null ? 1 : 0; });
+  const faltan = G.filter(g => g.falta), netoF = faltan.reduce((s, g) => s + g.neto, 0), totN = G.reduce((s, g) => s + g.neto, 0);
+  let h = '<div class="kpis">' + kpi('Modelos con costo', (G.length - faltan.length) + ' de ' + G.length, pct(totN - netoF, totN) + ' % de lo depositado por ML', 'c-turq') + kpi('Sin costo', String(faltan.length), faltan.length ? fmt(netoF) + ' depositados que no entran en la ganancia' : 'Están todos cargados', faltan.length ? 'c-coral' : '') + '</div>';
+  h += '<div class="alerta" style="background:var(--capa);border-color:var(--borde)">Los costos se cargan en la hoja <b style="color:var(--oro)">Ajustes</b> del Excel de tu escritorio (celdas amarillas, costo por unidad). Al otro día aparecen acá y se calcula la ganancia. Arriba van primero los que faltan, ordenados por lo que más plata mueven.</div>';
+  if (!G.length) return h + '<div class="vacio">No hay ventas de Mercado Libre en ' + esc(nombrePeriodo()) + '.</div>';
+  if (esPC()) return h + '<div class="tarj">' + tablaOrd('costos', [['nombre', 'Modelo', { izq:true, html:g => '<span class="celda-t" title="' + esc(g.nombre) + '">' + esc(g.nombre) + '</span>' }], ['falta', 'Costo', { izq:true, html:g => g.falta ? '<span class="tag x">falta cargar</span>' : '<span class="tag a">cargado</span>' }], ['unid', 'Unidades'], ['neto', 'Te dejó', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['netoU', 'Neto por unidad', { fmt:fmt }], ['costoU', 'Costo por unidad', { fmt:v => v == null ? '<span class="c-suave">—</span>' : fmt(v) }], ['ganU', 'Ganancia por unidad', { fmt:v => v == null ? '<span class="c-suave">—</span>' : '<span class="c-oro">' + fmt(v) + '</span>' }], ['margen', 'Margen', { fmt:v => v == null ? '<span class="c-suave">—</span>' : Math.round(v) + ' %' }]], G, { k:'falta', asc:false }) + '</div>';
+  const orden = G.slice().sort((a, b) => b.falta - a.falta || b.neto - a.neto);
+  return h + '<div class="tarj"><ol class="rank">' + orden.map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.nombre) + '</span>' + (g.falta ? '<span class="tag x">falta cargar</span>' : '<span class="rk-v num c-oro">' + fmt(g.ganU) + '/u</span>') + '</div><div class="rk-s"><span>' + pl(g.unid, 'unidad', 'unidades') + '</span><span>neto ' + fmt(g.netoU) + '/u</span>' + (g.falta ? '<span>mueve ' + fmt(g.neto) + '</span>' : '<span>costo ' + fmt(g.costoU) + '/u</span><span>margen ' + Math.round(g.margen) + ' %</span>') + '</div></li>').join('') + '</ol></div>';
 }
 function vClientes() {
   const P = periodo(), G = {};
   for (const v of P.ml) { if (!v.comp) continue; const k = 'M:' + v.comp, g = G[k] || (G[k] = { nombre:v.comp, canal:'ml', n:0, total:0, ult:'' }); g.n++; g.total += v.bruto; if (v.dia > g.ult) g.ult = v.dia; }
   for (const v of P.dir) { const k = 'D:' + nrm(v.cliente), g = G[k] || (G[k] = { nombre:v.cliente, canal:'dir', n:0, total:0, ult:'' }); g.n++; g.total += v.total; if (v.dia > g.ult) g.ult = v.dia; }
-  let arr = Object.values(G); const rep = arr.filter(g => g.n > 1);
+  const arr = Object.values(G), rep = arr.filter(g => g.n > 1);
   const orden = U.canal === 'rep' ? rep.sort((a, b) => b.n - a.n || b.total - a.total) : arr.sort((a, b) => b.total - a.total);
   let h = aviso() + filtros();
   h += '<div class="kpis">' + kpi('Clientes', String(arr.length), arr.filter(g => g.canal === 'ml').length + ' por Mercado Libre · ' + arr.filter(g => g.canal === 'dir').length + ' directos') + kpi('Repitieron', String(rep.length), pct(rep.length, arr.length) + ' % compró más de una vez', 'c-turq') + '</div>';
   h += '<div style="margin-top:14px">' + chips('canal', [['todo', 'Los que más compraron'], ['rep', 'Los que repiten']]) + '</div>';
   if (!orden.length) return h + '<div class="vacio">Sin clientes en ' + esc(nombrePeriodo()) + '.</div>';
-  if (esPC()) return h + '<div class="tarj">' + tablaOrd('cli', [['nombre', 'Cliente', { izq:true, html:g => '<span class="celda-t">' + esc(g.canal === 'dir' ? g.nombre : g.nombre.toUpperCase()) + '</span>' }], ['canal', 'Canal', { izq:true, html:g => '<span class="tag ' + (g.canal === 'ml' ? 'ml">Mercado Libre' : 'd">Directa') + '</span>' }], ['n', 'Compras'], ['total', 'Total comprado', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['ult', 'Última compra', { fmt:v => esc(fechaLarga(v)) }]], orden.slice(0, 300), U.canal === 'rep' ? { k:'n', asc:false } : { k:'total', asc:false }) + '<p class="nota">Mercado Libre muestra el apodo del comprador, no su nombre real.</p></div>';
+  const nota = '<p class="nota">Mercado Libre muestra el apodo del comprador, no su nombre real. Si alguien compró por los dos lados aparece dos veces.</p>';
+  if (esPC()) return h + '<div class="tarj">' + tablaOrd('cli', [['nombre', 'Cliente', { izq:true, html:g => '<span class="celda-t">' + esc(g.canal === 'dir' ? g.nombre : g.nombre.toUpperCase()) + '</span>' }], ['canal', 'Canal', { izq:true, html:g => '<span class="tag ' + (g.canal === 'ml' ? 'ml">Mercado Libre' : 'd">Directa') + '</span>' }], ['n', 'Compras'], ['total', 'Total comprado', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['ult', 'Última compra', { fmt:v => esc(fechaLarga(v)) }]], orden, U.canal === 'rep' ? { k:'n', asc:false } : { k:'total', asc:false }, 300) + nota + '</div>';
   const max = Math.max(1, ...orden.map(g => g.total));
-  h += '<div class="tarj"><ol class="rank">' + orden.slice(0, 50).map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.canal === 'dir' ? g.nombre : g.nombre.toUpperCase()) + '</span><span class="rk-v num">' + fmt(g.total) + '</span></div><div class="rk-s"><span class="tag ' + (g.canal === 'ml' ? 'ml">Mercado Libre' : 'd">Directa') + '</span><span>' + pl(g.n, 'compra', 'compras') + '</span><span>última ' + esc(fechaLarga(g.ult)) + '</span></div><div class="barra"><i style="width:' + pct(g.total, max) + '%;background:' + (g.canal === 'ml' ? 'var(--oro)' : 'var(--azul)') + '"></i></div></li>').join('') + '</ol><p class="nota">Mercado Libre muestra el apodo del comprador, no su nombre real.</p></div>';
-  return h;
+  return h + '<div class="tarj"><ol class="rank">' + orden.slice(0, 50).map((g, k) => '<li><div class="rk-f"><span class="rk-n">' + (k + 1) + '</span><span class="rk-t">' + esc(g.canal === 'dir' ? g.nombre : g.nombre.toUpperCase()) + '</span><span class="rk-v num">' + fmt(g.total) + '</span></div><div class="rk-s"><span class="tag ' + (g.canal === 'ml' ? 'ml">Mercado Libre' : 'd">Directa') + '</span><span>' + pl(g.n, 'compra', 'compras') + '</span><span>última ' + esc(fechaLarga(g.ult)) + '</span></div><div class="barra"><i style="width:' + pct(g.total, max) + '%;background:' + (g.canal === 'ml' ? 'var(--oro)' : 'var(--azul)') + '"></i></div></li>').join('') + '</ol>' + nota + '</div>';
 }
 function vVentas() {
   const P = periodo(), q = nrm(U.buscar);
   let L = [];
-  if (U.canal !== 'dir' && U.canal !== 'canc') L = L.concat(P.ml.map(v => ({ t:'ml', dia:v.dia, hora:String(v.fecha).slice(11, 16), titulo:v.modelo, quien:v.comp, monto:v.bruto, neto:v.neto, unid:v.unid, extra:'Te quedan ' + fmt(v.neto), busca:nrm(v.modelo + ' ' + v.pub + ' ' + v.comp + ' ' + v.orden) })));
-  if (U.canal !== 'ml' && U.canal !== 'canc') L = L.concat(P.dir.map(v => ({ t:'dir', dia:v.dia, hora:'', titulo:v.items.filter(i => !/^ENV[IÍ]O/i.test(i.nombre.trim())).map(i => (i.cant > 1 ? i.cant + ' × ' : '') + titulo(i.nombre)).join(' + ') || 'Venta directa', quien:v.cliente, monto:v.total, unid:v.unid, extra:(v.canalD ? v.canalD + ' · ' : '') + (v.vendedor ? 'vendió ' + v.vendedor : '') + (v.cobrado ? '' : ' · <b class="c-coral">sin cobrar</b>'), busca:nrm(v.cliente + ' ' + v.items.map(i => i.nombre).join(' ') + ' ' + v.id + ' ' + v.vendedor) })));
-  if (U.canal === 'canc') L = P.canc.map(v => ({ t:'canc', dia:v.dia, hora:String(v.fecha).slice(11, 16), titulo:v.modelo, quien:v.comp, monto:v.bruto, unid:v.unid, extra:'Cancelada' + (v.neto ? ' · impacto ' + fmt(v.neto) : ''), busca:nrm(v.modelo + ' ' + v.comp + ' ' + v.orden) }));
+  if (U.canal !== 'dir' && U.canal !== 'canc') L = L.concat(P.ml.map(v => ({ t:'ml', dia:v.dia, hora:String(v.fecha).slice(11, 16), titulo:v.modelo, quien:v.comp, monto:v.bruto, com:v.com, env:v.env + v.reem, neto:v.neto, unid:v.unid, busca:nrm(v.modelo + ' ' + v.pub + ' ' + v.comp + ' ' + v.orden) })));
+  if (U.canal !== 'ml' && U.canal !== 'canc') L = L.concat(P.dir.map(v => ({ t:'dir', dia:v.dia, hora:'', titulo:v.items.filter(i => !esEnvio(i.nombre)).map(i => (i.cant > 1 ? i.cant + ' × ' : '') + i.grupo).join(' + ') || 'Venta directa', quien:v.cliente, monto:v.total, com:null, env:null, neto:v.cob, pend:v.pend, sena:v.sena, unid:v.unid, canalD:v.canalD, vendedor:v.vendedor, busca:nrm(v.cliente + ' ' + v.items.map(i => i.nombre + ' ' + i.grupo).join(' ') + ' ' + v.id + ' ' + v.vendedor) })));
+  if (U.canal === 'canc') L = P.canc.map(v => ({ t:'canc', dia:v.dia, hora:String(v.fecha).slice(11, 16), titulo:v.modelo, quien:v.comp, monto:v.bruto, com:null, env:null, neto:null, unid:v.unid, busca:nrm(v.modelo + ' ' + v.comp + ' ' + v.orden) }));
   if (q) L = L.filter(v => v.busca.indexOf(q) >= 0);
   L.sort((a, b) => (a.dia + a.hora) < (b.dia + b.hora) ? 1 : -1);
-  const tot = L.reduce((s, v) => s + v.monto, 0);
+  const tot = L.reduce((s, v) => s + v.monto, 0), totN = L.reduce((s, v) => s + (v.neto || 0), 0);
   let h = aviso() + filtros() + chips('canal', [['todo', 'Todas'], ['ml', 'Mercado Libre'], ['dir', 'Directas'], ['canc', 'Canceladas']]);
-  h += '<input class="buscar" type="search" placeholder="Buscar producto, cliente o número" value="' + esc(U.buscar) + '" data-f="buscar">';
-  h += '<div class="fila" style="margin:4px 2px 0"><span class="sub">' + pl(L.length, 'venta', 'ventas') + '</span><span class="sub">Total <b class="num" style="color:var(--tinta)">' + fmt(tot) + '</b></span></div>';
+  h += '<input class="buscar no-print" type="search" placeholder="Buscar producto, cliente o número" value="' + esc(U.buscar) + '" data-f="buscar">';
+  h += '<div class="fila" style="margin:4px 2px 0"><span class="sub">' + pl(L.length, 'venta', 'ventas') + '</span><span class="sub">Vendido <b class="num" style="color:var(--tinta)">' + fmt(tot) + '</b>' + (U.canal !== 'canc' ? ' · Te quedó <b class="num c-turq">' + fmt(totN) + '</b>' : '') + '</span></div>';
   if (!L.length) return h + '<div class="vacio">No hay ventas que coincidan.</div>';
+  const pendTxt = v => v.pend ? '<span class="tag x">sin cobrar</span>' + (v.sena ? ' <span class="c-suave">seña ' + fmt(v.sena) + '</span>' : '') : '';
   if (esPC()) {
     L.forEach(v => { v.fh = v.dia + ' ' + v.hora; v.canalT = v.t === 'ml' ? 'Mercado Libre' : v.t === 'dir' ? 'Directa' : 'Cancelada'; });
-    h += '<div class="tarj">' + tablaOrd('ventas', [['fh', 'Fecha', { izq:true, html:v => { const d = new Date(v.dia + 'T12:00'); return d.getDate() + ' ' + MESC[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2) + (v.hora ? ' <span class="c-suave">' + v.hora + '</span>' : ''); } }], ['canalT', 'Canal', { izq:true, html:v => '<span class="tag ' + (v.t === 'ml' ? 'ml' : v.t === 'dir' ? 'd' : 'x') + '">' + v.canalT + '</span>' }], ['titulo', 'Producto', { izq:true, html:v => '<span class="celda-t" title="' + esc(v.titulo) + '">' + esc(v.titulo) + '</span>' }], ['quien', 'Cliente', { izq:true, html:v => '<span class="celda-t" style="max-width:200px">' + esc(v.t === 'dir' ? v.quien : String(v.quien).toUpperCase()) + '</span>' }], ['unid', 'Unid.'], ['monto', 'Monto', { fmt:v => '<b>' + fmt(v) + '</b>' }], ['neto', 'Te quedó', { fmt:(v, f) => f.t === 'ml' ? fmt(v) : f.t === 'dir' ? fmt(f.monto) + (f.extra.indexOf('sin cobrar') >= 0 ? ' <span class="tag x">sin cobrar</span>' : '') : '—' }]], L, { k:'fh', asc:false }, U.limite * 3) + '</div>';
-    if (L.length > U.limite * 3) h += '<button class="mas" data-a="mas">Ver ' + Math.min(120, L.length - U.limite * 3) + ' más</button>';
+    const guion = '<span class="c-suave">—</span>';
+    h += '<div class="tarj">' + tablaOrd('ventas', [
+      ['fh', 'Fecha', { izq:true, html:v => { const d = new Date(v.dia + 'T12:00'); return d.getDate() + ' ' + MESC[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2) + (v.hora ? ' <span class="c-suave">' + v.hora + '</span>' : ''); } }],
+      ['canalT', 'Canal', { izq:true, html:v => '<span class="tag ' + (v.t === 'ml' ? 'ml' : v.t === 'dir' ? 'd' : 'x') + '">' + v.canalT + '</span>' }],
+      ['titulo', 'Producto', { izq:true, html:v => '<span class="celda-t" title="' + esc(v.titulo) + '">' + esc(v.titulo) + '</span>' }],
+      ['quien', 'Cliente', { izq:true, html:v => '<span class="celda-t" style="max-width:190px">' + esc(v.t === 'dir' ? v.quien : String(v.quien).toUpperCase()) + '</span>' }],
+      ['unid', 'Unid.'],
+      ['monto', 'Pagó', { fmt:(v, f) => f.t === 'canc' ? '<s class="c-suave">' + fmt(v) + '</s>' : '<b>' + fmt(v) + '</b>' }],
+      ['com', 'Comisión', { fmt:v => v == null ? guion : '<span class="c-coral">' + fmt(v) + '</span>' }],
+      ['env', 'Envío', { fmt:v => v == null ? guion : v ? '<span class="c-coral">' + fmt(v) + '</span>' : '$ 0' }],
+      ['neto', 'Te quedó', { fmt:(v, f) => f.t === 'canc' ? guion : f.pend ? pendTxt(f) : fmt(v) }]
+    ], L, { k:'fh', asc:false }, U.limite * 3) + '</div>';
+    if (L.length > U.limite * 3) h += '<button class="mas no-print" data-a="mas">Ver ' + Math.min(120, L.length - U.limite * 3) + ' más</button>';
     return h;
   }
   h += '<div class="tarj">' + L.slice(0, U.limite).map(v => { const d = new Date(v.dia + 'T12:00');
-    return '<div class="venta"><div class="v-fecha"><b>' + d.getDate() + '</b><span>' + MESC[d.getMonth()] + '</span></div><div class="v-cuerpo"><div class="v-t">' + esc(v.titulo) + '</div><div class="v-s"><span class="tag ' + (v.t === 'ml' ? 'ml">ML' : v.t === 'dir' ? 'd">Directa' : 'x">Cancelada') + '</span><span>' + esc(v.t === 'dir' ? v.quien : String(v.quien).toUpperCase()) + '</span>' + (v.unid > 1 ? '<span>' + pl(v.unid, 'unidad', 'unidades') + '</span>' : '') + '</div></div><div class="v-m"><b class="num' + (v.t === 'canc' ? ' c-suave" style="text-decoration:line-through' : '') + '">' + fmt(v.monto) + '</b><small>' + v.extra + '</small></div></div>'; }).join('') + '</div>';
-  if (L.length > U.limite) h += '<button class="mas" data-a="mas">Ver ' + Math.min(40, L.length - U.limite) + ' más</button>';
+    const extra = v.t === 'ml' ? 'Comisión ' + fmt(v.com) + (v.env ? ' · envío ' + fmt(v.env) : '') + '<br>Te quedan <b class="c-turq">' + fmt(v.neto) + '</b>' : v.t === 'dir' ? esc((v.canalD ? v.canalD : '') + (v.vendedor ? ' · vendió ' + v.vendedor : '')) + (v.pend ? '<br>' + pendTxt(v) : '') : 'Cancelada';
+    return '<div class="venta"><div class="v-fecha"><b>' + d.getDate() + '</b><span>' + MESC[d.getMonth()] + '</span></div><div class="v-cuerpo"><div class="v-t">' + esc(v.titulo) + '</div><div class="v-s"><span class="tag ' + (v.t === 'ml' ? 'ml">ML' : v.t === 'dir' ? 'd">Directa' : 'x">Cancelada') + '</span><span>' + esc(v.t === 'dir' ? v.quien : String(v.quien).toUpperCase()) + '</span>' + (v.unid > 1 ? '<span>' + pl(v.unid, 'unidad', 'unidades') + '</span>' : '') + '</div></div><div class="v-m"><b class="num' + (v.t === 'canc' ? ' c-suave" style="text-decoration:line-through' : '') + '">' + fmt(v.monto) + '</b><small>' + extra + '</small></div></div>'; }).join('') + '</div>';
+  if (L.length > U.limite) h += '<button class="mas no-print" data-a="mas">Ver ' + Math.min(40, L.length - U.limite) + ' más</button>';
   return h;
 }
 function vMP() {
   const mp = U.datos.mp;
-  let h = '<button class="sub" data-v="resumen" style="color:var(--turq);font-weight:600;margin:6px 0 4px">‹ Volver al resumen</button>' + tarjetaMP(false);
+  let h = '<button class="sub no-print" data-v="resumen" style="color:var(--turq);font-weight:600;margin:6px 0 4px">‹ Volver al resumen</button>' + tarjetaMP(false);
   if (mp.length) {
     h += '<h2 class="h2">Historial</h2><div class="tarj"><div class="scroll"><table class="tabla"><thead><tr><th>Fecha</th><th>Disponible</th><th>A liberar</th><th>Total</th><th>Cambio</th></tr></thead><tbody>'
-      + mp.map((s, k) => { const ant = mp[k + 1], c = ant ? (s.disp + s.lib) - (ant.disp + ant.lib) : null; return '<tr><td>' + esc(s.fecha.slice(8, 10) + '/' + s.fecha.slice(5, 7) + '/' + s.fecha.slice(2, 4)) + '</td><td class="num">' + fmt(s.disp) + '</td><td class="num">' + fmt(s.lib) + '</td><td class="num"><b>' + fmt(s.disp + s.lib) + '</b></td><td class="num ' + (c == null ? '' : c >= 0 ? 'up' : 'down') + '">' + (c == null ? '—' : (c >= 0 ? '+' : '−') + fmtK(Math.abs(c))) + '</td></tr>'; }).join('')
+      + mp.map((s, k) => { const ant = mp[k + 1], c = ant ? (s.disp + s.lib) - (ant.disp + ant.lib) : null; return '<tr><td>' + esc(s.fecha.slice(8, 10) + '/' + s.fecha.slice(5, 7) + '/' + s.fecha.slice(2, 4)) + '</td><td class="num">' + fK(s.disp) + '</td><td class="num">' + fK(s.lib) + '</td><td class="num"><b>' + fmt(s.disp + s.lib) + '</b></td><td class="num ' + (c == null ? '' : c >= 0 ? 'up' : 'down') + '">' + (c == null ? '—' : (c >= 0 ? '+' : '−') + fK(Math.abs(c))) + '</td></tr>'; }).join('')
       + '</tbody></table></div><p class="nota">Mercado Libre no deja leer el saldo automáticamente: se anota cuando le mandás a Claude una captura de la app de Mercado Pago (antes de las 22:45 entra esa misma noche).</p></div>';
   }
   return h;
@@ -554,6 +677,7 @@ function vMP() {
 /* ============ Pintar ============ */
 const VISTAS = { resumen:vResumen, meses:vMeses, prod:vProductos, clientes:vClientes, ventas:vVentas, mp:vMP };
 const NAV = [['resumen', 'Resumen'], ['meses', 'Meses'], ['prod', 'Productos'], ['clientes', 'Clientes'], ['ventas', 'Ventas']];
+const TIT = { resumen:'Resumen', meses:'Mes a mes', prod:'Productos', clientes:'Clientes', ventas:'Ventas', mp:'Mercado Pago' };
 function pintar() {
   const R = document.getElementById('raiz');
   if (!U.datos) {
@@ -561,38 +685,52 @@ function pintar() {
     return pantallaPin();
   }
   const foco = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.f === 'buscar';
-  const TIT = { resumen:'Resumen', meses:'Mes a mes', prod:'Productos', clientes:'Clientes', ventas:'Ventas', mp:'Mercado Pago' };
   const activo = k => U.vista === k || (U.vista === 'mp' && k === 'resumen');
+  const ahora = new Date();
   R.innerHTML = '<aside class="lateral"><div class="lat-m"><img src="icon-192.png" alt=""><div><b>Pirí Panel</b><span>Pirí · Diseño Láser</span></div></div>'
     + NAV.map(([k, tt]) => '<button class="it' + (activo(k) ? ' on' : '') + '" data-v="' + k + '">' + I[k] + tt + '</button>').join('')
     + '<button class="it' + (U.vista === 'mp' ? ' on' : '') + '" data-v="mp">' + I.mp + 'Mercado Pago</button>'
     + '<div class="lat-pie">Solo para ver.<br>Las ventas se cargan en Pirí Gestión; Mercado Libre llega solo cada noche desde tu PC.</div></aside>'
-    + '<div class="app"><header class="cab"><div class="cab-f"><img class="logo" src="icon-192.png" alt=""><div class="marca"><b>' + (esPC() ? TIT[U.vista] : 'Pirí Panel') + '</b><span>Los números de Pirí · Diseño Láser</span></div>'
-    + '<button class="icob" data-a="tema" aria-label="Cambiar a modo claro u oscuro">' + I.tema + '</button><button class="icob" data-a="recargar" aria-label="Actualizar">' + I.recarga + '</button></div></header>'
+    + '<div class="app"><header class="cab"><div class="cab-f"><img class="logo" src="icon-192.png" alt=""><div class="marca"><b>' + (esPC() ? TIT[U.vista] : 'Pirí Panel') + '</b><span>Pirí · Diseño Láser</span></div>'
+    + '<button class="icob" data-a="pdf" aria-label="Descargar en PDF" title="Descargar en PDF">' + I.pdf + '</button><button class="icob" data-a="tema" aria-label="Cambiar a modo claro u oscuro" title="Modo claro u oscuro">' + I.tema + '</button><button class="icob" data-a="recargar" aria-label="Actualizar" title="Actualizar">' + I.recarga + '</button></div>'
+    + '<div class="solo-print">Pirí · Diseño Láser — ' + TIT[U.vista] + ' · ' + esc(U.vista === 'mp' ? 'Mercado Pago' : nombrePeriodo()) + ' · generado el ' + ahora.getDate() + ' de ' + MES[ahora.getMonth()].toLowerCase() + ' de ' + ahora.getFullYear() + '</div></header>'
     + '<main>' + VISTAS[U.vista]() + '</main><p class="pie solo-cel">Solo para ver. Las ventas se cargan en Pirí Gestión; Mercado Libre llega solo cada noche desde tu PC.</p></div>'
-    + '<nav class="nav"><div class="nav-i">' + NAV.map(([k, t]) => '<button data-v="' + k + '" class="' + (U.vista === k || (U.vista === 'mp' && k === 'resumen') ? 'on' : '') + '">' + I[k] + t + '</button>').join('') + '</div></nav>';
+    + '<nav class="nav"><div class="nav-i">' + NAV.map(([k, t]) => '<button data-v="' + k + '" class="' + (activo(k) ? 'on' : '') + '">' + I[k] + t + '</button>').join('') + '</div></nav>';
   if (foco) { const b = R.querySelector('[data-f="buscar"]'); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
 }
 function pantallaPin(msg) {
   const p = leerPins();
-  document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><img src="icon-192.png" alt=""><h1>Pirí Panel</h1><p>Usá los mismos dos PIN de Pirí Gestión. Quedan guardados solo en este teléfono.</p>'
+  document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><img src="icon-192.png" alt=""><h1>Pirí Panel</h1><p>Usá los mismos dos PIN de Pirí Gestión. Quedan guardados solo en este dispositivo.</p>'
     + '<label class="campo"><span>PIN de Pirí Ventas</span><input id="pin-v" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.v) + '"></label>'
     + '<label class="campo"><span>PIN de Pirí Stock</span><input id="pin-s" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.s) + '"></label>'
     + '<button class="btn" data-a="entrar">Entrar</button>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : '') + '</div></div>';
 }
+function descargarPDF() {
+  const antes = document.title;
+  document.title = 'Pirí Panel - ' + TIT[U.vista] + ' - ' + (U.vista === 'mp' ? 'Mercado Pago' : nombrePeriodo().replace(/^el /, ''));
+  window.print();
+  setTimeout(() => { document.title = antes; }, 1500);
+}
 
-/* ============ Carga ============ */
+/* ============ Carga ============
+   Abre al instante con lo guardado y después actualiza solo lo que hace falta:
+   Mercado Libre cada 30 minutos como mucho (cambia una vez por noche), ventas directas cada 10. */
 async function cargar(forzar) {
   const pins = leerPins();
   if (!pins.v || !pins.s) { U.datos = null; pintar(); return; }
   if (U.cargando) return;
+  const c = leerCache() || {}, ahora = Date.now();
+  const pML = forzar || !c.ml || ahora - (c.cuandoML || 0) > CADA_ML ? pedir(API_S, { pin:pins.s, action:'ml' }) : null;
+  const pD = forzar || !c.dir || ahora - (c.cuandoDir || 0) > CADA_DIR ? pedir(API_V, { pin:pins.v, action:'init' }) : null;
+  if (!pML && !pD) return;
   U.cargando = true; U.error = ''; pintar();
   try {
-    const [js, jv] = await Promise.all([pedir(API_S, { pin:pins.s, action:'ml' }), pedir(API_V, { pin:pins.v, action:'init' })]);
-    if (!js.ml) throw new Error('Falta la conexión de Mercado Libre (versión 7 de Pirí Stock).');
-    const crudo = { ml:js.ml, dir:jv.ventas || [], cuando:Date.now() };
-    lsSet(LS_CACHE, JSON.stringify(crudo));
-    U.datos = armar(crudo.ml, crudo.dir);
+    const [js, jv] = await Promise.all([pML, pD]);
+    if (js) { if (!js.ml) throw new Error('Falta la conexión de Mercado Libre (versión 7 de Pirí Stock).'); c.ml = js.ml; c.cuandoML = ahora; }
+    if (jv) { c.dir = jv.ventas || []; c.cuandoDir = ahora; }
+    delete c.cuando;
+    lsSet(LS_CACHE, JSON.stringify(c));
+    U.datos = armar(c.ml, c.dir);
   } catch (e) {
     U.error = e.message;
     if (!U.datos) { U.cargando = false; return pantallaPin(e.message); }
@@ -600,37 +738,48 @@ async function cargar(forzar) {
   U.cargando = false; pintar();
 }
 function desdeCache() {
-  try { const c = JSON.parse(lsGet(LS_CACHE) || 'null'); if (c && c.ml) { U.datos = armar(c.ml, c.dir); return c.cuando || 0; } } catch (e) {}
-  // Primera vez: aprovecha lo que ya guardó Pirí Gestión en este teléfono
-  try { const ml = JSON.parse(lsGet('piri.gestion.ml') || 'null'); if (ml && ml.ventas && !ml.demo) { U.datos = armar(ml, []); return 0; } } catch (e) {}
-  return null;
+  const c = leerCache();
+  if (c && c.ml) { U.datos = armar(c.ml, c.dir); return true; }
+  // Primera vez en este teléfono: aprovecha lo que ya guardó Pirí Gestión
+  let ml = null, dir = [];
+  try { ml = JSON.parse(lsGet('piri.gestion.ml') || 'null'); } catch (e) {}
+  try { const db = JSON.parse(lsGet('piri.gestion.real') || 'null'); if (db && db.ventas) dir = db.ventas; } catch (e) {}
+  if (ml && ml.ventas && !ml.demo) { U.datos = armar(ml, dir); return true; }
+  return false;
 }
 
 /* ============ Eventos ============ */
 document.addEventListener('click', e => {
   const th = e.target.closest('th[data-ord]');
   if (th) { const [id, k] = th.dataset.ord.split(':'), o = U.orden[id]; U.orden[id] = { k, asc: o && o.k === k ? !o.asc : false }; pintar(); return; }
+  const gm = e.target.closest('[data-gm]');
+  if (gm) { const [id, i] = gm.dataset.gm.split(':'); U.gm[id] = U.gm[id] === Number(i) ? null : Number(i); pintar(); return; }
+  const ir = e.target.closest('[data-ir]');
+  if (ir && ir.dataset.ir === 'costos') { U.vista = 'prod'; U.prodVista = 'costos'; pintar(); window.scrollTo(0, 0); return; }
   const b = e.target.closest('[data-v],[data-a],[data-chip]'); if (!b) return;
-  if (b.dataset.v) { U.vista = b.dataset.v; U.limite = 40; if (U.vista === 'clientes' && U.canal !== 'rep') U.canal = 'todo'; if (U.vista === 'ventas' && U.canal === 'rep') U.canal = 'todo'; pintar(); window.scrollTo(0, 0); return; }
   if (b.dataset.chip) { U[b.dataset.chip] = b.dataset.v; U.limite = 40; pintar(); return; }
+  if (b.dataset.v) { U.vista = b.dataset.v; U.limite = 40; if (U.vista === 'clientes' && U.canal !== 'rep') U.canal = 'todo'; if (U.vista === 'ventas' && U.canal === 'rep') U.canal = 'todo'; pintar(); window.scrollTo(0, 0); return; }
   switch (b.dataset.a) {
     case 'recargar': cargar(true); break;
     case 'mas': U.limite += 40; pintar(); break;
+    case 'pdf': descargarPDF(); break;
     case 'tema': { const t = document.documentElement.dataset.tema === 'claro' ? '' : 'claro'; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; lsSet('piri.panel.pref', JSON.stringify({ tema:t })); document.querySelector('meta[name=theme-color]').content = t ? '#F5F2EC' : '#0E1416'; break; }
     case 'entrar': { const v = document.getElementById('pin-v').value.trim(), s = document.getElementById('pin-s').value.trim(); if (!v || !s) return pantallaPin('Escribí los dos PIN.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); cargar(true); break; }
   }
 });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ir],[data-v][role=button]')) { e.preventDefault(); e.target.click(); } });
 let anchoAnt = esPC(); window.addEventListener('resize', () => { if (esPC() !== anchoAnt) { anchoAnt = esPC(); if (U.datos) pintar(); } });
-document.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'anio' || f === 'mes') { U[f] = e.target.value; U.limite = 40; pintar(); } });
+document.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'anio' || f === 'mes') { U[f] = e.target.value; U.limite = 40; U.gm = {}; pintar(); } });
 document.addEventListener('input', e => { if (e.target.dataset.f === 'buscar') { U.buscar = e.target.value; U.limite = 40; pintar(); } });
 
 /* ============ Arranque ============ */
 if (document.documentElement.dataset.tema === 'claro') document.querySelector('meta[name=theme-color]').content = '#F5F2EC';
-const cuando = desdeCache();
+desdeCache();
 pintar();
-if (cuando == null || Date.now() - cuando > 10 * 60 * 1000) cargar();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && U.datos) { try { const c = JSON.parse(lsGet(LS_CACHE) || 'null'); if (!c || Date.now() - (c.cuando || 0) > 10 * 60 * 1000) cargar(); } catch (e) {} } });
+cargar();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && U.datos) cargar(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+
 </body>
 </html>
