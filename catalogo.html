@@ -222,11 +222,23 @@ main{padding-bottom:30px}
 .placa.bambu span{color:#6A3A14;text-shadow:0 1px 0 rgba(255,240,210,.5)}
 .placa.blanco{background:linear-gradient(160deg,#FFFFFF,#F0ECE6);box-shadow:inset 0 0 0 1px #E6DFD4,0 14px 30px -18px rgba(0,0,0,.35)}
 .placa.blanco span{color:#7A4520;text-shadow:0 0 1px rgba(122,69,32,.35)}
-.placa.acero{background:radial-gradient(120% 90% at 30% 0%,#3A474B,#1E2628)}
-.placa.acero span{background:linear-gradient(180deg,#F4F7F9,#AEB6BC 55%,#E9EDF0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
+.placa.dorado{background:linear-gradient(160deg,#FFFFFF,#F0ECE6);box-shadow:inset 0 0 0 1px #E6DFD4,0 14px 30px -18px rgba(0,0,0,.35)}
+.placa.dorado span{background:linear-gradient(180deg,#9C7420,#E9C66A 45%,#B8902F 70%,#F3D98C);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* lapicera de acero: el láser deja el grabado NEGRO */
+.placa.metal{height:92px;margin:22px 0;border-radius:46px;padding:0 64px 0 30px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,#80878D 0%,#C9CED2 14%,#F4F6F7 30%,#B3B9BE 52%,#E3E6E9 68%,#9AA1A7 86%,#6E757B 100%);box-shadow:0 18px 26px -16px rgba(0,0,0,.55)}
+.placa.metal::before,.placa.metal::after{content:"";position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#7A5A12,#E8C25A 24%,#FFF0B0 40%,#C99A2E 62%,#F2D27A 80%,#8A6A1E)}
+.placa.metal::before{left:12px;width:7px}
+.placa.metal::after{right:0;width:46px;border-radius:0 46px 46px 0}
+.placa.metal span{color:#141414;opacity:.9;text-shadow:0 0 .6px rgba(0,0,0,.8)}
+/* termos, vasos y mates pintados: el láser saca la pintura y se ve el ACERO */
+.placa.pintado{background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(255,255,255,.07) 34%,rgba(0,0,0,.04) 62%,rgba(0,0,0,.46)),var(--capa,#1C1C1C)}
+.placa.pintado span{background:linear-gradient(180deg,#F4F7F9,#AEB6BC 55%,#E9EDF0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.45))}
+.placa.pintado.clara span{background:linear-gradient(180deg,#B9C0C6,#7F878E 55%,#AEB5BB);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5))}
+.g-real{font-size:13px;color:var(--turq2);text-align:center;margin-top:-6px;font-weight:500}
 .f-clasica{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:500}
 .f-manuscrita{font-family:'Great Vibes','Fraunces',cursive}
 .f-moderna{font-family:'DM Sans',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.16em}
+.f-simple{font-family:'DM Sans',Calibri,Arial,sans-serif;font-weight:500}
 .g-nota{font-size:12px;color:var(--suave);text-align:center;margin-top:-6px}
 .campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--suave)}
 .campo input{height:52px;padding:0 18px;border-radius:16px;border:1px solid var(--linea);background:var(--papel);font-size:17px;font-weight:500;color:var(--tinta)}
@@ -282,8 +294,9 @@ const SVG = {
 };
 let ITEMS = [], GRUPOS = [], CATS = [], ORDEN = [], TOP = [], WA = [], ACT = '', VENTAS = 0;
 const U = { g:null, item:null, q:'', grab:{ txt:'', letra:'clasica', mat:'madera' } };
-const LETRAS = [['clasica', 'Clásica'], ['manuscrita', 'Manuscrita'], ['moderna', 'Moderna']];
-const MATS = [['madera', 'Madera'], ['bambu', 'Bambú'], ['blanco', 'Blanco'], ['acero', 'Acero']];
+const LETRAS = [['manuscrita', 'Manuscrita'], ['simple', 'Simple'], ['clasica', 'Clásica'], ['moderna', 'Mayúsculas']];
+const NOTA_SUP = { metal:'En el acero de la lapicera el grabado queda negro.', pintado:'En termos, vasos y mates el láser saca la pintura y se ve el acero.', madera:'En la madera el grabado queda tostado.', bambu:'En el bambú el grabado queda tostado.', blanco:'En el MDF blanco el grabado queda tostado.', dorado:'Grabado con terminación dorada.' };
+const CAPAS = [[/negr/, '#1C1C1C'], [/fucsia/, '#C2185B'], [/rosa|rosad/, '#E7A3B3'], [/celeste/, '#8EC5E8'], [/azul/, '#1F3F8F'], [/verde agua|turques/, '#7FCDBE'], [/verde/, '#2E6B4E'], [/blanc/, '#EEEEEE'], [/roj/, '#B3261E'], [/gris/, '#6B6F73'], [/lila|violet/, '#9C7BC4'], [/amarill/, '#F2C230'], [/naranj/, '#E8742A']];
 
 /* ---------- datos ---------- */
 function agrupar() {
@@ -303,13 +316,25 @@ function precioG(g) {
   return (a !== b ? 'Desde ' : '') + pesos(a);
 }
 const personalizable = g => /nombre|personaliz|grabad|logo|tu cancion|frase|con tu/.test(plano(g.nombre + ' ' + g.cat));
-function materialDe(g) {
-  const t = plano(g.nombre + ' ' + g.cat);
-  if (/mdf blanco|blanco/.test(t) && /estuche|cuadro|calendario/.test(t)) return 'blanco';
-  if (/bambu/.test(t)) return 'bambu';
-  if (/termo|vaso|mate (penarol|nacional|termico)|acero|botella|metal(?!.*estuche)/.test(t)) return 'acero';
-  return 'madera';
+// Qué se graba en cada producto y cómo queda de verdad (no lo elige el cliente)
+function superficies(g, it) {
+  const t = plano(g.nombre + ' ' + g.cat), col = plano((it && it.color) || '') + ' ' + t;
+  if (/bambu/.test(t)) return [{ k:'bambu', n:/lapicera|lapiz/.test(t) ? 'la lapicera' : /tabla|parrill/.test(t) ? 'la tabla' : 'el bambú', letra:'manuscrita' }];
+  if (/lapicera/.test(t)) {
+    const L = [{ k:'metal', n:'la lapicera', letra:'simple' }];
+    if (/estuche de madera/.test(t)) L.push({ k:'madera', n:'el estuche', letra:'manuscrita' });
+    else if (/mdf blanco|estuche mdf/.test(t)) L.push({ k:/dorado/.test(t) ? 'dorado' : 'blanco', n:'el estuche', letra:'manuscrita' });
+    return L;
+  }
+  if (/termo|vaso|mate|botella/.test(t)) {
+    const c = CAPAS.find(x => x[0].test(col)), hex = c ? c[1] : '#1C1C1C';
+    return [{ k:'pintado', n:/vaso/.test(t) ? 'el vaso' : /termo/.test(t) ? 'el termo' : 'el mate', letra:'manuscrita', capa:hex }];
+  }
+  if (/blanco/.test(t) && /dorado/.test(t)) return [{ k:'dorado', n:'la pieza', letra:'manuscrita' }];
+  if (/blanco/.test(t)) return [{ k:'blanco', n:'la pieza', letra:'manuscrita' }];
+  return [{ k:'madera', n:'la pieza', letra:'manuscrita' }];
 }
+const claro = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150; };
 
 /* ---------- pantalla principal ---------- */
 function pz(g, chico) {
@@ -418,25 +443,28 @@ function pintarDet() {
 /* ---------- grabado ---------- */
 function abrirGrabado() {
   const g = U.g; if (!g) return; const G = U.grab;
-  if (G.gid !== g.id) { G.gid = g.id; G.mat = materialDe(g); }
+  G.S = superficies(g, U.item); if (G.gid !== g.id || !G.S[G.i]) { G.gid = g.id; G.i = 0; G.letra = G.S[0].letra; }
+  const sup = G.S[G.i];
   const chips = (L, k, a) => L.map(o => '<button class="op" data-a="' + a + '" data-k="' + o[0] + '" aria-pressed="' + (G[k] === o[0]) + '">' + o[1] + '</button>').join('');
-  $('#hoja-c').innerHTML = '<div class="t"><h3>Probá tu grabado</h3><button class="x" data-a="cerrar-hoja" aria-label="Cerrar">✕</button></div><p class="g-prod">' + esc(g.nombre) + '</p>'
-    + '<div class="placa ' + G.mat + '" id="placa"><span id="g-txt" class="f-' + G.letra + '"></span></div><p class="g-nota">Vista previa ilustrativa · el diseño final te lo confirmamos por WhatsApp.</p>'
+  $('#hoja-c').innerHTML = '<div class="t"><h3>Probá tu grabado</h3><button class="x" data-a="cerrar-hoja" aria-label="Cerrar">✕</button></div><p class="g-prod">' + esc(g.nombre) + (U.item && U.item.color ? ' · ' + esc(U.item.color) : '') + '</p>'
+    + (G.S.length > 1 ? '<div class="fila"><span>Grabar en</span>' + G.S.map((x, i) => '<button class="op" data-a="sup" data-k="' + i + '" aria-pressed="' + (i === G.i) + '">' + esc(x.n.replace(/^(el|la) /, '').replace(/^./, c => c.toUpperCase())) + '</button>').join('') + '</div>' : '')
+    + '<div class="placa ' + sup.k + (sup.capa && claro(sup.capa) ? ' clara' : '') + '" id="placa"' + (sup.capa ? ' style="--capa:' + sup.capa + '"' : '') + '><span id="g-txt" class="f-' + G.letra + '"></span></div>'
+    + '<p class="g-real">' + esc(NOTA_SUP[sup.k] || '') + '</p>'
     + '<label class="campo">Nombre o frase<input id="g-in" maxlength="28" placeholder="Ej.: Sofía" value="' + esc(G.txt) + '" autocomplete="off"></label>'
     + '<div class="fila"><span>Letra</span>' + chips(LETRAS, 'letra', 'letra') + '</div>'
-    + '<div class="fila"><span>Material</span>' + chips(MATS, 'mat', 'mat') + '</div>'
+    + '<p class="g-nota">Vista previa ilustrativa · el diseño final te lo confirmamos por WhatsApp.</p>'
     + '<button class="b-wa" data-a="pedir-grab">' + SVG.wa + 'Pedir con este grabado</button>';
-  $('#hoja').classList.add('on'); ajustar();
+  $('#hoja').classList.add('on'); $('#nota').classList.remove('on'); ajustar();
   const i = $('#g-in'); i.addEventListener('input', () => { G.txt = i.value; ajustar(); });
   if (innerWidth >= 700) i.focus();
 }
 function ajustar(otra) {
   const s = $('#g-txt'), p = $('#placa'); if (!s || !p) return;
-  if (!otra && document.fonts) { const fam = { clasica:'italic 500 40px Fraunces', manuscrita:'40px "Great Vibes"', moderna:'700 40px "DM Sans"' }[U.grab.letra]; document.fonts.load(fam).then(() => ajustar(true)).catch(() => {}); }
+  if (!otra && document.fonts) { const fam = { clasica:'italic 500 40px Fraunces', manuscrita:'40px "Great Vibes"', moderna:'700 40px "DM Sans"', simple:'500 40px "DM Sans"' }[U.grab.letra]; document.fonts.load(fam).then(() => ajustar(true)).catch(() => {}); }
   s.textContent = U.grab.txt.trim() || 'Sofía';
-  s.style.whiteSpace = 'nowrap'; let f = U.grab.letra === 'manuscrita' ? 64 : U.grab.letra === 'moderna' ? 34 : 52;
+  s.style.whiteSpace = 'nowrap'; const met = p.classList.contains('metal'); let f = (U.grab.letra === 'manuscrita' ? 64 : U.grab.letra === 'moderna' ? 34 : U.grab.letra === 'simple' ? 44 : 52) * (met ? .62 : 1);
   s.style.fontSize = f + 'px';
-  const max = p.clientWidth - 36; while (s.scrollWidth > max && f > 18) { f -= 2; s.style.fontSize = f + 'px'; }
+  const cs = getComputedStyle(p), max = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4; while (s.scrollWidth > max && f > 18) { f -= 2; s.style.fontSize = f + 'px'; }
   if (s.scrollWidth > max) s.style.whiteSpace = 'normal';
 }
 
@@ -445,7 +473,7 @@ function texto(p, grab) {
   if (!p) return '¡Hola! Vi el catálogo de Pirí y quería hacer una consulta 😊';
   const g = GRUPOS.find(x => x.items.indexOf(p) >= 0) || { nombre:p.nombre };
   return '¡Hola! Vi en el catálogo: *' + g.nombre + (p.color ? ' · ' + p.color : '') + '*' + (p.precio ? ' (' + pesos(p.precio) + ')' : '') + '.\n'
-    + (grab ? 'Quiero el grabado: «' + grab.txt + '» con letra ' + grab.letra + '.\n¿Cómo sigo con el pedido?' : 'Me interesa, ¿cómo hago el pedido con mi grabado?') + '\n' + BASE + '?p=' + p.id;
+    + (grab ? 'Quiero el grabado' + (grab.donde ? ' en ' + grab.donde : '') + ': «' + grab.txt + '» con letra ' + grab.letra + '.\n¿Cómo sigo con el pedido?' : 'Me interesa, ¿cómo hago el pedido con mi grabado?') + '\n' + BASE + '?p=' + p.id;
 }
 function abrirWa(n, txt) { window.open('https://wa.me/' + String(n || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener'); }
 function pedir(txt) {
@@ -477,8 +505,9 @@ document.addEventListener('click', e => {
   else if (a === 'cerrar-hoja') $('#hoja').classList.remove('on');
   else if (a === 'pasar') pasar();
   else if (a === 'grabado') abrirGrabado();
-  else if (a === 'letra' || a === 'mat') { U.grab[a === 'letra' ? 'letra' : 'mat'] = d.k; el.parentNode.querySelectorAll('.op').forEach(b => b.setAttribute('aria-pressed', b === el)); if (a === 'letra') $('#g-txt').className = 'f-' + d.k; else $('#placa').className = 'placa ' + d.k; ajustar(); }
-  else if (a === 'pedir-grab') { const t = U.grab.txt.trim(); if (!t) { $('#g-in').focus(); nota('Escribí el nombre o la frase'); return; } const L = LETRAS.find(x => x[0] === U.grab.letra); $('#hoja').classList.remove('on'); setTimeout(() => pedir(texto(U.item, { txt:t, letra:(L ? L[1] : '').toLowerCase() })), 60); }
+  else if (a === 'letra') { U.grab.letra = d.k; el.parentNode.querySelectorAll('.op').forEach(b => b.setAttribute('aria-pressed', b === el)); $('#g-txt').className = 'f-' + d.k; ajustar(); }
+  else if (a === 'sup') { U.grab.i = Number(d.k); U.grab.letra = U.grab.S[U.grab.i].letra; abrirGrabado(); }
+  else if (a === 'pedir-grab') { const t = U.grab.txt.trim(); if (!t) { $('#g-in').focus(); nota('Escribí el nombre o la frase'); return; } const L = LETRAS.find(x => x[0] === U.grab.letra); $('#hoja').classList.remove('on'); setTimeout(() => pedir(texto(U.item, { txt:t, letra:(L ? L[1] : '').toLowerCase(), donde:(U.grab.S && U.grab.S[U.grab.i] || {}).n })), 60); }
   else if (a === 'ir') { const t = document.getElementById(d.id); if (U.q) { U.q = ''; $('#q').value = ''; filtrar(); } if (t) t.scrollIntoView({ behavior:'smooth', block:'start' }); }
   else if (a === 'buscar') { $('#busca').classList.add('on'); const m = $('#main'); if (scrollY < m.offsetTop - 140) window.scrollTo({ top:m.offsetTop - 130 }); $('#q').focus(); }
   else if (a === 'buscar-x') { U.q = ''; $('#q').value = ''; filtrar(); $('#busca').classList.remove('on'); }
