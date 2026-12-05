@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-27",
+ "actualizado": "2026-12-05",
  "categorias": [
   "Sets materos",
   "Termos grabados",
@@ -21,7 +21,7 @@
    "nombre": "Termo y mate Peñarol personalizado",
    "color": "",
    "precio": 1690,
-   "stock": 6,
+   "stock": 4,
    "fotos": [
     "https://http2.mlstatic.com/D_782038-MLU109821972952_042026-O.jpg",
     "https://http2.mlstatic.com/D_948270-MLU109823574384_042026-O.jpg",
@@ -409,7 +409,7 @@
    "nombre": "Lapicera metal con estuche MDF blanco grabado",
    "color": "Plateada",
    "precio": 1099,
-   "stock": 18,
+   "stock": 17,
    "fotos": [
     "https://http2.mlstatic.com/D_706951-MLU118165154925_092026-O.jpg",
     "https://http2.mlstatic.com/D_977025-MLU106907364680_022026-O.jpg",
@@ -466,6 +466,17 @@
     "https://http2.mlstatic.com/D_757203-MLU121642203239_112026-O.jpg",
     "https://http2.mlstatic.com/D_687508-MLU119901166940_112026-O.jpg",
     "https://http2.mlstatic.com/D_912902-MLU119900318528_112026-O.jpg"
+   ]
+  },
+  {
+   "id": "MLU1552803390",
+   "cat": "Lapiceras con estuche",
+   "nombre": "Repuesto de tinta para lapicera Elegance",
+   "color": "Azul o negra",
+   "precio": 120,
+   "stock": 40,
+   "fotos": [
+    "https://http2.mlstatic.com/D_684235-MLU121387475778_122026-O.jpg"
    ]
   },
   {
@@ -1052,5 +1063,7 @@
   "Cajas y regalos|Caja para tejedoras personalizada",
   "Sets materos|Termo y mate Nacional personalizado · Edición Decano",
   "Lapiceras con estuche|Set de 2 lapiceras Elegance con estuche de madera grabado"
- ]
+ ],
+ "ventasML": 250,
+ "reputacion": "verde"
 }

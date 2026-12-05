@@ -294,7 +294,7 @@ const SVG = {
   lupa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   baja:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m0 0-6-6m6 6 6-6"/></svg>'
 };
-let ITEMS = [], GRUPOS = [], CATS = [], ORDEN = [], TOP = [], WA = [], ACT = '', VENTAS = 0;
+let ITEMS = [], GRUPOS = [], CATS = [], ORDEN = [], TOP = [], WA = [], ACT = '', VENTAS = 0, REPU = '';
 const U = { g:null, item:null, q:'', grab:{ txt:'', letra:'clasica', mat:'madera' } };
 const LETRAS = [['manuscrita', 'Manuscrita'], ['simple', 'Simple'], ['clasica', 'Clásica'], ['moderna', 'Mayúsculas']];
 const NOTA_SUP = { metal:'En las lapiceras de metal el grabado queda negro.', pintado:'En termos, vasos y mates el láser saca la pintura y se ve el acero.', mdf:'En el MDF el grabado queda oscuro.', madera:'En la madera el grabado queda oscuro.', bambu:'En el bambú el grabado queda oscuro.', blanco:'En el MDF blanco el grabado queda oscuro.', dorado:'Grabado con terminación dorada.' };
@@ -356,7 +356,7 @@ function portada() {
   return '<section class="hero" id="inicio">' + ch + '<div class="ancho"><div class="collage">' + pol(tres[1], 'a') + pol(tres[0], 'b') + pol(tres[2], 'c') + '</div>'
     + '<div class="txt"><p class="ceja">Catálogo ' + new Date().getFullYear() + ' · Hecho en Uruguay</p><h1>Regalos con <em>nombre propio.</em></h1>'
     + '<p class="lema">Lapiceras, termos, mates, vasos y detalles grabados a láser, pensados para una sola persona.</p>'
-    + '<div class="confia">' + (VENTAS ? '<span><b>★</b> +' + VENTAS + ' ventas en Mercado Libre</span>' : '') + '<span><b>✦</b> Grabado láser</span><span><b>✓</b> Pedís por WhatsApp</span></div>'
+    + '<div class="confia">' + (VENTAS ? '<span><b>★</b> +' + VENTAS + ' ventas' + (REPU ? ' y reputación ' + esc(REPU) : '') + ' en Mercado Libre</span>' : '') + '<span><b>✦</b> Grabado láser</span><span><b>✓</b> Pedís por WhatsApp</span></div>'
     + '<div class="acc"><button class="b-oro" data-a="ir" data-id="favs">Ver el catálogo ' + SVG.baja + '</button><button class="b-borde" data-a="wa">' + SVG.wa.replace('<svg', '<svg class="i"') + 'Consultanos</button></div>'
     + '<div class="fiesta' + (fiestas() ? ' on' : '') + '">✦ Edición fiestas · Encargá con tiempo</div></div></div></section>';
 }
@@ -522,7 +522,7 @@ window.addEventListener('resize', () => { if ($('#det').classList.contains('on')
 
 /* ---------- arranque ---------- */
 function recibir(j) {
-  ORDEN = j.categorias || []; TOP = j.destacados || []; VENTAS = Number(j.ventasML) || 250;
+  ORDEN = j.categorias || []; TOP = j.destacados || []; VENTAS = Number(j.ventasML) || 250; REPU = String(j.reputacion || '');
   ITEMS = (j.items || []).filter(x => x && x.id && x.nombre).map(x => ({ id:String(x.id), nombre:String(x.nombre).replace(/\s+/g, ' ').trim(), cat:String(x.cat || 'Otros'), color:String(x.color || ''), precio:Number(x.precio) || 0, stock:Number(x.stock) || 0, fotos:Array.isArray(x.fotos) ? x.fotos : [] }));
   ACT = j.actualizado ? String(j.actualizado).split('-').reverse().join('/') : '';
   agrupar(); armar();
@@ -534,14 +534,15 @@ function irAlPedido() {
   abrir(p, p, false); setTimeout(() => nota('Te pasaron este producto · cerralo para ver todo'), 700);
 }
 async function cargar() {
-  let pintado = false;
-  try { const c = JSON.parse(localStorage.getItem('piri.catalogo.v2') || 'null'); if (c && c.items && c.items.length) { recibir(c); pintado = true; irAlPedido(); } } catch (e) {}
+  let pintado = false, viejo = '';
+  try { viejo = localStorage.getItem('piri.catalogo.v2') || ''; const c = JSON.parse(viejo || 'null'); if (c && c.items && c.items.length) { recibir(c); pintado = true; irAlPedido(); } } catch (e) {}
   try { WA = JSON.parse(localStorage.getItem('piri.gestion.cat.wa') || '[]') || []; } catch (e) { WA = []; }
   fetch(API + '?c=1').then(r => r.json()).then(j => { if (j && j.ok && Array.isArray(j.whatsapp) && j.whatsapp.length) { WA = j.whatsapp; try { localStorage.setItem('piri.gestion.cat.wa', JSON.stringify(WA)); } catch (e) {} } }).catch(() => {});
   try {
     const j = await fetch(ML_URL + '?v=' + Date.now()).then(r => r.json());
-    try { localStorage.setItem('piri.catalogo.v2', JSON.stringify(j)); } catch (e) {}
+    const nuevo = JSON.stringify(j); try { localStorage.setItem('piri.catalogo.v2', nuevo); } catch (e) {}
     if (!pintado) { recibir(j); irAlPedido(); }
+    else if (nuevo !== viejo && !$('#det').classList.contains('on')) { const y = scrollY; recibir(j); window.scrollTo(0, y); }
   } catch (e) { if (!pintado) $('#app').innerHTML = '<div class="carga">No pudimos abrir el catálogo.<br>Revisá tu conexión y volvé a intentar.</div>'; }
 }
 cargar();
