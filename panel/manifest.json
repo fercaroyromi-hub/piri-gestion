@@ -1,0 +1,18 @@
+{
+  "name": "Pirí Panel",
+  "short_name": "Pirí Panel",
+  "id": "/piri-gestion/panel/",
+  "description": "Los números de Pirí · Diseño Láser: Mercado Libre, ventas directas y Mercado Pago",
+  "lang": "es-UY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E1416",
+  "theme_color": "#0E1416",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
