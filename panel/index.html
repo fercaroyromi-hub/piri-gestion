@@ -750,7 +750,7 @@ function pintar() {
     return pantallaPin();
   }
   const foco = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.f === 'buscar';
-  const activo = k => U.vista === k || ((U.vista === 'mp' || U.vista === 'seg') && k === 'resumen');
+  const activo = k => U.vista === k || (!esPC() && (U.vista === 'mp' || U.vista === 'seg') && k === 'resumen');
   const ahora = new Date();
   R.innerHTML = '<aside class="lateral"><div class="lat-m"><img src="icon-192.png" alt=""><div><b>Pirí Panel</b><span>Pirí · Diseño Láser</span></div></div>'
     + NAV.map(([k, tt]) => '<button class="it' + (activo(k) ? ' on' : '') + '" data-v="' + k + '">' + I[k] + tt + '</button>').join('')
