@@ -767,8 +767,8 @@ function pintar() {
 function pantallaPin(msg) {
   const p = leerPins();
   document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><img src="icon-192.png" alt=""><h1>Pirí Panel</h1><p>Escribí las dos claves de conexión: son las que pusiste al conectar Pirí Gestión con tus planillas (no el PIN de bloqueo de la app). Se piden una sola vez en cada aparato.</p>'
-    + '<label class="campo"><span>Clave de conexión de ventas</span><input id="pin-v" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.v) + '"></label>'
-    + '<label class="campo"><span>Clave de conexión de stock</span><input id="pin-s" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.s) + '"></label>'
+    + '<label class="campo"><span>Clave de conexión de ventas</span><input id="pin-v" type="text" inputmode="numeric" autocomplete="one-time-code" name="clave-ventas-piri" data-lpignore="true" spellcheck="false" placeholder="Ej.: 2929" value="' + esc(p.v) + '"></label>'
+    + '<label class="campo"><span>Clave de conexión de stock</span><input id="pin-s" type="text" inputmode="numeric" autocomplete="one-time-code" name="clave-stock-piri" data-lpignore="true" spellcheck="false" value="' + esc(p.s) + '"></label>'
     + '<button class="btn" data-a="entrar">Entrar</button>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : '') + '</div></div>';
 }
 function descargarPDF() {
@@ -786,8 +786,9 @@ async function cargar(forzar) {
   if (!pins.v || !pins.s) { U.datos = null; pintar(); return; }
   if (U.cargando) return;
   const c = leerCache() || {}, ahora = Date.now();
-  const pML = forzar || !c.ml || ahora - (c.cuandoML || 0) > CADA_ML ? pedir(API_S, { pin:pins.s, action:'ml' }) : null;
-  const pD = forzar || !c.dir || ahora - (c.cuandoDir || 0) > CADA_DIR ? pedir(API_V, { pin:pins.v, action:'init' }) : null;
+  const cual = (pr, quien) => pr.catch(e => { throw new Error(/PIN incorrecto/i.test(e.message) ? 'La clave de conexión de ' + quien + ' no es correcta.' : e.message); });
+  const pML = forzar || !c.ml || ahora - (c.cuandoML || 0) > CADA_ML ? cual(pedir(API_S, { pin:pins.s, action:'ml' }), 'stock') : null;
+  const pD = forzar || !c.dir || ahora - (c.cuandoDir || 0) > CADA_DIR ? cual(pedir(API_V, { pin:pins.v, action:'init' }), 'ventas') : null;
   if (!pML && !pD) return;
   U.cargando = true; U.error = ''; pintar();
   try {
@@ -836,7 +837,7 @@ document.addEventListener('click', e => {
     case 'cd-guardar': guardarCandado(); break;
     case 'cd-quitar': quitarCandado(); break;
     case 'tema': { const t = document.documentElement.dataset.tema === 'claro' ? '' : 'claro'; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; lsSet('piri.panel.pref', JSON.stringify({ tema:t })); document.querySelector('meta[name=theme-color]').content = t ? '#F5F2EC' : '#0E1416'; break; }
-    case 'entrar': { const v = document.getElementById('pin-v').value.trim(), s = document.getElementById('pin-s').value.trim(); if (!v || !s) return pantallaPin('Escribí las dos claves.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); cargar(true); break; }
+    case 'entrar': { const v = document.getElementById('pin-v').value.replace(/\D/g, ''), s = document.getElementById('pin-s').value.replace(/\D/g, ''); if (!v || !s) return pantallaPin('Escribí las dos claves.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); cargar(true); break; }
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cd-pin') { entrarCandado(); return; } if (e.key === 'Enter' && e.target.id === 'cd-r') { guardarCandado(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ir],[data-v][role=button]')) { e.preventDefault(); e.target.click(); } });
