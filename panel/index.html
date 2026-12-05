@@ -417,6 +417,7 @@ const I = {
   recarga:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
   mp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M16 15h2.5"/></svg>',
   tema:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  candado:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
   pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>'
 };
 
@@ -674,25 +675,90 @@ function vMP() {
   return h;
 }
 
+/* ============ PIN de la app ============
+   Es el mismo PIN de bloqueo que Pirí Gestión (se guardan en el mismo lugar del aparato):
+   en el celular, un solo PIN abre las dos apps. En la compu se pone desde Seguridad. */
+function leerCandado() { try { const c = JSON.parse(lsGet('piri.gestion.candado') || 'null'); return c && c.s && c.h ? c : null; } catch (e) { return null; } }
+const hayCandado = () => !!leerCandado();
+async function huella(pin, sal) {
+  const t = sal + '|' + pin;
+  if (window.crypto && crypto.subtle) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) {} }
+  let a = 0x811c9dc5, c = 0x1b873593; for (let r = 0; r < 500; r++) for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); c = Math.imul(c ^ a, 2246822519) ^ (c >>> 13); } return 'x' + (a >>> 0).toString(16) + (c >>> 0).toString(16);
+}
+async function pinVale(pin) { const c = leerCandado(); return !!c && (await huella(pin, c.s)) === c.h; }
+async function ponerCandado(pin) { const sal = Math.random().toString(36).slice(2) + Date.now().toString(36); lsSet('piri.gestion.candado', JSON.stringify({ s:sal, h:await huella(pin, sal) })); }
+const pinFlojo = n => /^(\d)\1+$/.test(n) || '01234567890'.indexOf(n) >= 0 || '09876543210'.indexOf(n) >= 0;
+U.trabado = hayCandado(); U.fallos = 0; U.espera = 0;
+function pantallaCandado(msg) {
+  document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><img src="icon-192.png" alt=""><h1>Pirí Panel</h1><p>Ingresá tu PIN. Es el mismo de Pirí Gestión.</p>'
+    + '<label class="campo"><span>PIN</span><input id="cd-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" autofocus></label>'
+    + '<button class="btn" data-a="cd-entrar">Entrar</button>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : '') + '<button class="btn2" data-a="cd-olvide">Olvidé mi PIN</button></div></div>';
+  const i = document.getElementById('cd-pin'); if (i) i.focus();
+}
+async function entrarCandado() {
+  const i = document.getElementById('cd-pin'); if (!i) return; const p = i.value.trim(); if (!p) return;
+  if (U.espera && Date.now() < U.espera) return pantallaCandado('Demasiados intentos. Esperá ' + Math.ceil((U.espera - Date.now()) / 1000) + ' segundos.');
+  if (await pinVale(p)) { U.trabado = false; U.fallos = 0; pintar(); return; }
+  U.fallos++; if (U.fallos >= 5) { U.espera = Date.now() + 60000; U.fallos = 0; }
+  pantallaCandado(U.espera && Date.now() < U.espera ? 'Demasiados intentos. Esperá un minuto.' : 'PIN incorrecto');
+}
+function vSeguridad() {
+  const hay = hayCandado(), campo = (id, tt) => '<label class="campo"><span>' + tt + '</span><input id="' + id + '" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>';
+  let h = '<button class="sub no-print" data-v="resumen" style="color:var(--turq);font-weight:600;margin:6px 0 4px">‹ Volver al resumen</button>';
+  h += '<div class="tarj"><div class="tarj-t"><b>' + (hay ? 'Cambiar el PIN' : 'Poner PIN a la app') + '</b><span class="sub">' + (hay ? 'La app pide PIN al abrirla' : 'Hoy abre sin PIN') + '</span></div>'
+    + '<p class="sub" style="margin-bottom:12px">De 4 a 6 números. Es el mismo PIN de bloqueo que Pirí Gestión: en el celular, uno solo abre las dos apps. En cada aparato se pone una vez.</p>'
+    + '<div style="max-width:360px">' + (hay ? campo('cd-a', 'PIN actual') : '') + campo('cd-n', 'PIN nuevo') + campo('cd-r', 'Repetí el PIN nuevo')
+    + (U.segMsg ? '<p class="' + (U.segOk ? 'c-turq' : 'err') + '" style="margin:4px 0 8px;font-size:13.5px">' + esc(U.segMsg) + '</p>' : '')
+    + '<button class="btn" data-a="cd-guardar">Guardar PIN</button>' + (hay ? '<button class="btn2" data-a="cd-quitar">Quitar el PIN (pide el actual)</button>' : '') + '</div></div>';
+  h += '<div class="tarj"><div class="tarj-t"><b>Claves de conexión</b></div><p class="sub">Las claves que leen tus planillas (ventas y stock) se cambian desde <b>Pirí Gestión → Ajustes → Ver o cambiar claves</b>. Si las cambiás, esta app te las pide una vez en cada aparato.</p></div>';
+  return h;
+}
+async function guardarCandado() {
+  const val = id => { const x = document.getElementById(id); return x ? x.value.trim() : null; };
+  const fin = (m, ok) => { U.segMsg = m; U.segOk = !!ok; pintar(); };
+  const a = val('cd-a'), n = val('cd-n'), r = val('cd-r');
+  if (a !== null && !(await pinVale(a))) return fin('El PIN actual no es correcto.');
+  if (!/^\d{4,6}$/.test(n)) return fin('El PIN nuevo tiene que tener de 4 a 6 números.');
+  if (pinFlojo(n)) return fin('Ese PIN es muy fácil de adivinar, elegí otro.');
+  if (n !== r) return fin('Los dos PIN nuevos no coinciden.');
+  await ponerCandado(n); fin(a !== null ? 'PIN cambiado.' : 'Listo: desde ahora la app pide este PIN al abrirla.', true);
+}
+async function quitarCandado() {
+  const x = document.getElementById('cd-a'), a = x ? x.value.trim() : '';
+  if (!(await pinVale(a))) { U.segMsg = 'Para quitarlo, escribí el PIN actual arriba.'; U.segOk = false; return pintar(); }
+  try { localStorage.removeItem('piri.gestion.candado'); } catch (e) {}
+  U.segMsg = 'PIN quitado: la app abre sin pedirlo.'; U.segOk = true; pintar();
+}
+function olvideCandado() {
+  document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><h1>¿Olvidaste el PIN?</h1><p>Puedo borrar el PIN. Por seguridad también se borran de este aparato las claves de conexión y los datos guardados, y vas a tener que escribir las claves de nuevo. Tus planillas no se tocan.</p>'
+    + '<button class="btn" style="background:var(--coral);color:#fff" data-a="cd-borrar">Borrar el PIN y empezar de nuevo</button><button class="btn2" data-a="cd-volver">Volver</button></div></div>';
+}
+function borrarCandado() {
+  ['piri.gestion.candado', 'piri.gestion.pins', 'piri.gestion.real', LS_CACHE].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  U.trabado = false; U.datos = null; pintar();
+}
+
 /* ============ Pintar ============ */
-const VISTAS = { resumen:vResumen, meses:vMeses, prod:vProductos, clientes:vClientes, ventas:vVentas, mp:vMP };
+const VISTAS = { resumen:vResumen, meses:vMeses, prod:vProductos, clientes:vClientes, ventas:vVentas, mp:vMP, seg:vSeguridad };
 const NAV = [['resumen', 'Resumen'], ['meses', 'Meses'], ['prod', 'Productos'], ['clientes', 'Clientes'], ['ventas', 'Ventas']];
-const TIT = { resumen:'Resumen', meses:'Mes a mes', prod:'Productos', clientes:'Clientes', ventas:'Ventas', mp:'Mercado Pago' };
+const TIT = { resumen:'Resumen', meses:'Mes a mes', prod:'Productos', clientes:'Clientes', ventas:'Ventas', mp:'Mercado Pago', seg:'Seguridad' };
 function pintar() {
   const R = document.getElementById('raiz');
+  if (U.trabado) { if (!document.getElementById('cd-pin')) pantallaCandado(); return; }
   if (!U.datos) {
     if (U.cargando) { R.innerHTML = '<div class="carga"><div class="giro"></div>Trayendo tus números…</div>'; return; }
     return pantallaPin();
   }
   const foco = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.f === 'buscar';
-  const activo = k => U.vista === k || (U.vista === 'mp' && k === 'resumen');
+  const activo = k => U.vista === k || ((U.vista === 'mp' || U.vista === 'seg') && k === 'resumen');
   const ahora = new Date();
   R.innerHTML = '<aside class="lateral"><div class="lat-m"><img src="icon-192.png" alt=""><div><b>Pirí Panel</b><span>Pirí · Diseño Láser</span></div></div>'
     + NAV.map(([k, tt]) => '<button class="it' + (activo(k) ? ' on' : '') + '" data-v="' + k + '">' + I[k] + tt + '</button>').join('')
     + '<button class="it' + (U.vista === 'mp' ? ' on' : '') + '" data-v="mp">' + I.mp + 'Mercado Pago</button>'
+    + '<button class="it' + (U.vista === 'seg' ? ' on' : '') + '" data-v="seg">' + I.candado + 'Seguridad</button>'
     + '<div class="lat-pie">Solo para ver.<br>Las ventas se cargan en Pirí Gestión; Mercado Libre llega solo cada noche desde tu PC.</div></aside>'
     + '<div class="app"><header class="cab"><div class="cab-f"><img class="logo" src="icon-192.png" alt=""><div class="marca"><b>' + (esPC() ? TIT[U.vista] : 'Pirí Panel') + '</b><span>Pirí · Diseño Láser</span></div>'
-    + '<button class="icob" data-a="pdf" aria-label="Descargar en PDF" title="Descargar en PDF">' + I.pdf + '</button><button class="icob" data-a="tema" aria-label="Cambiar a modo claro u oscuro" title="Modo claro u oscuro">' + I.tema + '</button><button class="icob" data-a="recargar" aria-label="Actualizar" title="Actualizar">' + I.recarga + '</button></div>'
+    + '<button class="icob" data-v="seg" aria-label="Seguridad y PIN" title="Seguridad y PIN">' + I.candado + '</button><button class="icob" data-a="pdf" aria-label="Descargar en PDF" title="Descargar en PDF">' + I.pdf + '</button><button class="icob" data-a="tema" aria-label="Cambiar a modo claro u oscuro" title="Modo claro u oscuro">' + I.tema + '</button><button class="icob" data-a="recargar" aria-label="Actualizar" title="Actualizar">' + I.recarga + '</button></div>'
     + '<div class="solo-print">Pirí · Diseño Láser — ' + TIT[U.vista] + ' · ' + esc(U.vista === 'mp' ? 'Mercado Pago' : nombrePeriodo()) + ' · generado el ' + ahora.getDate() + ' de ' + MES[ahora.getMonth()].toLowerCase() + ' de ' + ahora.getFullYear() + '</div></header>'
     + '<main>' + VISTAS[U.vista]() + '</main><p class="pie solo-cel">Solo para ver. Las ventas se cargan en Pirí Gestión; Mercado Libre llega solo cada noche desde tu PC.</p></div>'
     + '<nav class="nav"><div class="nav-i">' + NAV.map(([k, t]) => '<button data-v="' + k + '" class="' + (activo(k) ? 'on' : '') + '">' + I[k] + t + '</button>').join('') + '</div></nav>';
@@ -758,16 +824,22 @@ document.addEventListener('click', e => {
   if (ir && ir.dataset.ir === 'costos') { U.vista = 'prod'; U.prodVista = 'costos'; pintar(); window.scrollTo(0, 0); return; }
   const b = e.target.closest('[data-v],[data-a],[data-chip]'); if (!b) return;
   if (b.dataset.chip) { U[b.dataset.chip] = b.dataset.v; U.limite = 40; pintar(); return; }
-  if (b.dataset.v) { U.vista = b.dataset.v; U.limite = 40; if (U.vista === 'clientes' && U.canal !== 'rep') U.canal = 'todo'; if (U.vista === 'ventas' && U.canal === 'rep') U.canal = 'todo'; pintar(); window.scrollTo(0, 0); return; }
+  if (b.dataset.v) { U.segMsg = ''; U.vista = b.dataset.v; U.limite = 40; if (U.vista === 'clientes' && U.canal !== 'rep') U.canal = 'todo'; if (U.vista === 'ventas' && U.canal === 'rep') U.canal = 'todo'; pintar(); window.scrollTo(0, 0); return; }
   switch (b.dataset.a) {
     case 'recargar': cargar(true); break;
     case 'mas': U.limite += 40; pintar(); break;
     case 'pdf': descargarPDF(); break;
+    case 'cd-entrar': entrarCandado(); break;
+    case 'cd-olvide': olvideCandado(); break;
+    case 'cd-borrar': borrarCandado(); break;
+    case 'cd-volver': pantallaCandado(); break;
+    case 'cd-guardar': guardarCandado(); break;
+    case 'cd-quitar': quitarCandado(); break;
     case 'tema': { const t = document.documentElement.dataset.tema === 'claro' ? '' : 'claro'; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; lsSet('piri.panel.pref', JSON.stringify({ tema:t })); document.querySelector('meta[name=theme-color]').content = t ? '#F5F2EC' : '#0E1416'; break; }
     case 'entrar': { const v = document.getElementById('pin-v').value.trim(), s = document.getElementById('pin-s').value.trim(); if (!v || !s) return pantallaPin('Escribí las dos claves.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); cargar(true); break; }
   }
 });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ir],[data-v][role=button]')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cd-pin') { entrarCandado(); return; } if (e.key === 'Enter' && e.target.id === 'cd-r') { guardarCandado(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ir],[data-v][role=button]')) { e.preventDefault(); e.target.click(); } });
 let anchoAnt = esPC(); window.addEventListener('resize', () => { if (esPC() !== anchoAnt) { anchoAnt = esPC(); if (U.datos) pintar(); } });
 document.addEventListener('change', e => { const f = e.target.dataset.f; if (f === 'anio' || f === 'mes') { U[f] = e.target.value; U.limite = 40; U.gm = {}; pintar(); } });
 document.addEventListener('input', e => { if (e.target.dataset.f === 'buscar') { U.buscar = e.target.value; U.limite = 40; pintar(); } });
@@ -777,7 +849,12 @@ if (document.documentElement.dataset.tema === 'claro') document.querySelector('m
 desdeCache();
 pintar();
 cargar();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && U.datos) cargar(); });
+let seFue = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { seFue = Date.now(); return; }
+  if (seFue && Date.now() - seFue > 5 * 60000 && hayCandado()) { U.trabado = true; pintar(); }
+  if (U.datos) cargar();
+});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 
