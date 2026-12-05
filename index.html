@@ -920,7 +920,24 @@ const ML_COLS = ['orden','fecha','comp','pub','pubId','modelo','cat','unid','bru
 function mlFilas() {
   const D = U.ml; if (!D || !D.ventas) return [];
   if (D._f) return D._f;
-  return D._f = D.ventas.map(r => { const o = {}; ML_COLS.forEach((c, i) => o[c] = r[i]); ['unid','bruto','com','env','reem','neto'].forEach(k => o[k] = Number(o[k]) || 0); o.costo = o.costo === '' || o.costo == null ? null : Number(o.costo); o.canc = /cancel/i.test(o.estado); o.dia = String(o.fecha).slice(0, 10); return o; });
+  return D._f = D.ventas.filter(r => String(r[0]) !== 'SALDO_MP').map(r => { const o = {}; ML_COLS.forEach((c, i) => o[c] = r[i]); ['unid','bruto','com','env','reem','neto'].forEach(k => o[k] = Number(o[k]) || 0); o.costo = o.costo === '' || o.costo == null ? null : Number(o.costo); o.canc = /cancel/i.test(o.estado); o.dia = String(o.fecha).slice(0, 10); return o; });
+}
+function mpSaldo() {
+  const D = U.ml; if (!D || !D.ventas || D.demo) return null;
+  const r = D.ventas.find(x => String(x[0]) === 'SALDO_MP'); if (!r) return null;
+  return { fecha: String(r[1] || ''), disp: Number(r[8]) || 0, lib: Number(r[12]) || 0 };
+}
+function tarjetaMP() {
+  const s = mpSaldo(); if (!s) return '';
+  const m = s.fecha.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+  const f = m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+  const dias = f ? Math.floor((Date.now() - f.getTime()) / 864e5) : null;
+  const cuando = m ? m[3] + '/' + m[2] + '/' + m[1] + ' a las ' + m[4] + ':' + m[5] : 'sin fecha';
+  return '<div class="tarjeta"><div class="fila-tit"><b>Mercado Pago</b><span class="sub">Lo que tenés en la cuenta</span></div>'
+    + '<div class="kpis">' + kpiCaja('i-verde', I.ok, 'Saldo disponible', fmt(Math.round(s.disp)), 'Para retirar o transferir')
+    + kpiCaja('i-oro', I.barras, 'Dinero a liberar', fmt(Math.round(s.lib)), 'Ventas que ML todavía retiene') + '</div>'
+    + '<p class="nota">Total: <b class="num">' + fmt(Math.round(s.disp + s.lib)) + '</b> · anotado el ' + esc(cuando)
+    + (dias != null && dias >= 2 ? ' · <b>dato de hace ' + dias + ' días</b>' : '') + '</p></div>';
 }
 function mlFiltrar(F) { return mlFilas().filter(v => (!F.anio || v.dia.slice(0, 4) === String(F.anio)) && (F.mes == null || F.mes === '' || Number(v.dia.slice(5, 7)) - 1 === Number(F.mes))); }
 function mlResumen(L) {
@@ -1006,7 +1023,7 @@ function vML() {
   const comp = {}; for (const v of L) if (!v.canc && v.comp) comp[v.comp] = (comp[v.comp] || 0) + 1;
   const nc = Object.keys(comp).length, rep = Object.keys(comp).filter(k => comp[k] > 1).length;
   const ult = L.filter(v => !v.canc).slice(0, 8);
-  return lineaML() + filtrosAM(F, aniosTodos())
+  return lineaML() + tarjetaMP() + filtrosAM(F, aniosTodos())
     + '<div class="kpis">' + kpiCaja('i-oro', I.barras, 'Vendido (bruto)', fmt(Math.round(r.bruto)), pl(r.n, 'venta', 'ventas') + ' · ' + pl(r.unid, 'unidad', 'unidades'))
     + kpiCaja('i-verde', I.ok, 'Te deposita ML', fmt(Math.round(r.neto)), 'Lo que llega a tu cuenta')
     + kpiCaja('i-rojo', I.cobro, 'Se lleva ML', fmt(Math.round(r.cobraML)), r.pctML + ' % en comisiones y envíos')
@@ -1026,7 +1043,7 @@ function vTodo() {
   const tD = Array(12).fill(0), tM = Array(12).fill(0);
   for (const v of filtrar(Object.assign({}, Fd, { mes:'' }))) tD[Number(v.fecha.slice(5, 7)) - 1] += totalV(v);
   if (hayML) for (const v of mlFiltrar(Object.assign({}, F, { mes:'' }))) if (!v.canc) tM[Number(v.dia.slice(5, 7)) - 1] += v.neto;
-  return (hayML ? lineaML() : (U.mlError ? '<p class="nota">' + esc(U.mlError) + '</p>' : '')) + filtrosAM(F, aniosTodos())
+  return (hayML ? lineaML() + tarjetaMP() : (U.mlError ? '<p class="nota">' + esc(U.mlError) + '</p>' : '')) + filtrosAM(F, aniosTodos())
     + '<div class="hero"><span class="h-et">Te queda' + (F.mes !== '' && F.mes != null ? ' en ' + MESL[F.mes] : ' en ' + F.anio) + '</span><strong class="num">' + fmt(Math.round(queda)) + '</strong>'
     + '<span class="h-delta">Vendido en total: ' + fmt(Math.round(bruto)) + '</span>'
     + '<div class="reparto2" aria-hidden="true"><i class="s-dir" style="flex:' + Math.max(1, Math.round(rd.vendido)) + '"></i>' + (r.bruto ? '<i class="s-ml" style="flex:' + Math.round(r.bruto) + '"></i>' : '') + '</div>'
