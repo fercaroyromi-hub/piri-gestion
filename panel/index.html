@@ -700,9 +700,9 @@ function pintar() {
 }
 function pantallaPin(msg) {
   const p = leerPins();
-  document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><img src="icon-192.png" alt=""><h1>Pirí Panel</h1><p>Usá los mismos dos PIN de Pirí Gestión. Quedan guardados solo en este dispositivo.</p>'
-    + '<label class="campo"><span>PIN de Pirí Ventas</span><input id="pin-v" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.v) + '"></label>'
-    + '<label class="campo"><span>PIN de Pirí Stock</span><input id="pin-s" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.s) + '"></label>'
+  document.getElementById('raiz').innerHTML = '<div class="pin"><div class="pin-c"><img src="icon-192.png" alt=""><h1>Pirí Panel</h1><p>Escribí las dos claves de conexión: son las que pusiste al conectar Pirí Gestión con tus planillas (no el PIN de bloqueo de la app). Se piden una sola vez en cada aparato.</p>'
+    + '<label class="campo"><span>Clave de conexión de ventas</span><input id="pin-v" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.v) + '"></label>'
+    + '<label class="campo"><span>Clave de conexión de stock</span><input id="pin-s" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.s) + '"></label>'
     + '<button class="btn" data-a="entrar">Entrar</button>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : '') + '</div></div>';
 }
 function descargarPDF() {
@@ -764,7 +764,7 @@ document.addEventListener('click', e => {
     case 'mas': U.limite += 40; pintar(); break;
     case 'pdf': descargarPDF(); break;
     case 'tema': { const t = document.documentElement.dataset.tema === 'claro' ? '' : 'claro'; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; lsSet('piri.panel.pref', JSON.stringify({ tema:t })); document.querySelector('meta[name=theme-color]').content = t ? '#F5F2EC' : '#0E1416'; break; }
-    case 'entrar': { const v = document.getElementById('pin-v').value.trim(), s = document.getElementById('pin-s').value.trim(); if (!v || !s) return pantallaPin('Escribí los dos PIN.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); cargar(true); break; }
+    case 'entrar': { const v = document.getElementById('pin-v').value.trim(), s = document.getElementById('pin-s').value.trim(); if (!v || !s) return pantallaPin('Escribí las dos claves.'); lsSet('piri.gestion.pins', JSON.stringify({ v, s })); cargar(true); break; }
   }
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ir],[data-v][role=button]')) { e.preventDefault(); e.target.click(); } });
