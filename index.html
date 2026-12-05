@@ -655,6 +655,32 @@ function abrirPins(msg) {
     + '<div class="campo"><label for="pin-s">PIN de Pirí Stock</label><input id="pin-s" type="password" inputmode="numeric" autocomplete="off" value="' + esc(p.s) + '"></div>'
     + '<span class="aviso" id="err-pin"' + (msg ? '' : ' hidden') + '>' + esc(msg || '') + '</span><div class="btns"><button class="btn" data-a="pins-ok">Conectar</button></div>');
 }
+function abrirClaves(msg, ok) {
+  const p = leerPins(), campo = (id, lab, val, ph) => '<div class="campo"><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="' + (ph || '') + '" value="' + esc(val || '') + '"></div>';
+  abrir('<div class="cabh"><h2>Claves de conexión</h2>' + cerrarBtn() + '</div><p class="sub" style="font-size:14px">Las nuevas tienen que tener 6 números y no ser fáciles (nada de 123456 ni 111111). Dejá en blanco la que no quieras cambiar.</p>'
+    + '<h3 style="margin:14px 0 4px">Ventas</h3>' + campo('cl-v', 'Clave actual de ventas', p.v) + campo('cl-vn', 'Clave nueva de ventas', '', '6 números')
+    + '<h3 style="margin:14px 0 4px">Stock</h3>' + campo('cl-s', 'Clave actual de stock', p.s) + campo('cl-sn', 'Clave nueva de stock', '', '6 números')
+    + '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" data-a="claves-ver"> Mostrar las claves</label>'
+    + '<span class="aviso" id="err-cl"' + (msg ? '' : ' hidden') + '>' + esc(msg || '') + '</span>' + (ok ? '<p class="sub" style="font-size:14px;color:var(--verde-tinta)">' + esc(ok) + '</p>' : '')
+    + '<div class="btns"><button class="btn" data-a="claves-ok">Guardar cambios</button></div>');
+}
+async function cambiarClaves() {
+  const val = id => ($('#' + id) || {}).value ? $('#' + id).value.trim() : '';
+  const v = val('cl-v'), vn = val('cl-vn'), s = val('cl-s'), sn = val('cl-sn'), err = m => { const e = $('#err-cl'); e.textContent = m; e.hidden = false; };
+  const facil = n => /^(\d)\1+$/.test(n) || '01234567890'.indexOf(n) >= 0 || '09876543210'.indexOf(n) >= 0;
+  if (!vn && !sn) return err('Escribí al menos una clave nueva.');
+  for (const n of [vn, sn]) if (n && (!/^\d{6}$/.test(n) || facil(n))) return err(!/^\d{6}$/.test(n) ? 'La clave nueva tiene que tener 6 números.' : 'Esa clave es muy fácil de adivinar, elegí otra.');
+  const pins = leerPins(), hechos = [];
+  try {
+    if (sn) { await pedir(API_S, { pin:s, usuario:usuarioStock(), action:'pin', actual:s, nuevo:sn }); pins.s = sn; hechos.push('stock'); }
+    if (vn) {
+      try { await pedir(API_V, { pin:v, action:'pin', actual:v, nuevo:vn }); pins.v = vn; hechos.push('ventas'); }
+      catch (e) { lsSet('piri.gestion.pins', JSON.stringify(pins)); if (/no v[aá]lida/i.test(e.message)) return abrirClaves((hechos.length ? 'La de stock ya quedó cambiada. ' : '') + 'La de ventas todavía no se puede cambiar desde acá: primero hay que actualizar la conexión de Pirí Ventas (versión 7). Pedile a Claude que te guíe.'); throw e; }
+    }
+    lsSet('piri.gestion.pins', JSON.stringify(pins));
+    abrirClaves('', 'Listo: quedó cambiada la clave de ' + hechos.join(' y la de ') + '. Este celular ya usa la nueva.');
+  } catch (e) { lsSet('piri.gestion.pins', JSON.stringify(pins)); err(e.message); }
+}
 async function conectarReal(silencio) {
   if (!/github\.io$/.test(location.hostname) && !window.__PRUEBA_REAL) { abrir('<div class="cabh"><h2>Datos reales</h2>' + cerrarBtn() + '</div><p>Los datos reales se ven solo en la app instalada desde GitHub. Esta copia dentro de Claude no puede conectarse a tus planillas.</p>'); return; }
   const pins = leerPins(); if (!pins.v || !pins.s) { if (!silencio) abrirPins(); return; }
@@ -1470,6 +1496,7 @@ function vMas() {
     + '<h2>Seguridad</h2><p class="sub" style="font-size:14px">' + (hayCandado() ? 'La app pide tu PIN cada vez que la abrís.' : 'Ponele un PIN a la app: un solo PIN para entrar a todo.') + '</p><div class="btns"><button class="btn sec" data-a="candado">' + (hayCandado() ? 'Cambiar PIN' : 'Poner PIN') + '</button>' + (hayCandado() ? '<button class="btn sec" data-a="candado-quitar">Quitar PIN</button>' : '') + '</div>'
     + '<h2>Datos</h2><div class="seg"><button class="chip" data-a="modo" data-k="prueba" aria-pressed="' + !U.real + '">De prueba</button><button class="chip" data-a="modo" data-k="real" aria-pressed="' + !!U.real + '">Reales</button></div>'
     + (U.real ? '<p class="sub" style="font-size:14px">Conectada a tus planillas de Pirí Ventas y Pirí Stock: los pedidos que cargás acá se guardan ahí y descuentan el stock solos. Última lectura: ' + horaDe(DB.cuando) + '.</p><div class="btns"><button class="btn sec" data-a="refrescar">' + ico(I.reinicio, 18) + 'Actualizar ahora</button></div>'
+      + '<h2>Claves de conexión</h2><p class="sub" style="font-size:14px">Son las dos claves con las que la app (y Pirí Panel) leen tus planillas. No son el PIN de bloqueo. Al cambiarlas acá, este celular ya queda con las nuevas; en otros aparatos hay que escribirlas una vez.</p><div class="btns"><button class="btn sec" data-a="claves">Ver o cambiar claves</button></div>'
       : '<p class="sub" style="font-size:14px">Ahora ves ventas y stock ficticios. Lo que cargues queda guardado solo en este navegador, en este dispositivo.</p>')
     + '<div class="btns"><button class="btn peligro" data-a="reiniciar">' + ico(I.reinicio, 18) + 'Volver a los datos de ejemplo</button></div>';
 }
@@ -1649,6 +1676,9 @@ document.addEventListener('click', e => {
     case 'cd-borrar': borrarCandado(); break;
     case 'modo': if (d.k === 'real') conectarReal(false); else { U.real = false; lsSet('piri.gestion.modo', 'prueba'); cargar(); deshacer = null; pintar(); toast('Viendo datos de prueba'); } break;
     case 'refrescar': conectarReal(false); cargarML(true); break;
+    case 'claves': abrirClaves(); break;
+    case 'claves-ok': cambiarClaves(); break;
+    case 'claves-ver': { const ver = el.checked; ['cl-v','cl-vn','cl-s','cl-sn'].forEach(id => { const x = $('#' + id); if (x) x.type = ver ? 'text' : 'password'; }); break; }
     case 'pins-ok': { const v = $('#pin-v').value.trim(), st = $('#pin-s').value.trim(); if (!v || !st) { $('#err-pin').textContent = 'Escribí los dos PIN.'; $('#err-pin').hidden = false; break; } lsSet('piri.gestion.pins', JSON.stringify({ v:v, s:st })); cerrar(); conectarReal(false); break; }
     case 'volver': if (U.ruta === 'nueva' && U.B && U.B.paso > 1) { U.B.paso--; pintar(); window.scrollTo(0, 0); } else { if (U.ruta === 'nueva') U.B = null; ir('inicio'); } break;
     case 'ir-pend': U.sub = 'pedidos'; U.fped = 'pend'; U.qped = ''; ir('ventas'); break;
