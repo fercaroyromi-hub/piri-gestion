@@ -984,9 +984,12 @@ function mlEstado() {
 function lineaML() {
   const D = U.ml; if (!D) return '';
   if (D.demo) return '<p class="nota">Estas son ventas de ejemplo. Con datos reales ves las tuyas: tu PC las sube sola cada noche desde la planilla de Mercado Libre.</p>';
-  const m = String(D.actualizado || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
-  const viejo = m ? (Date.now() - new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]).getTime()) > 36 * 3600 * 1000 : true;
-  return '<div class="aldia' + (viejo ? ' viejo' : '') + '"><span>' + ico(viejo ? I.alerta : I.ok, 14) + (D.actualizado ? 'Actualizado ' + esc(D.actualizado) : 'Sin fecha de actualización') + (viejo ? ' · tu PC no lo subió hoy' : ' · llega solo cada noche desde tu PC') + '</span>' + (U.mlError ? '' : '<button class="enlace" data-a="ml-refrescar">Actualizar</button>') + '</div>'
+  const s = String(D.actualizado || ''), m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
+  let f = m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]) : (s ? new Date(s) : null);
+  if (f && isNaN(f.getTime())) f = null;
+  const viejo = f ? (Date.now() - f.getTime()) > 36 * 3600 * 1000 : true;
+  const d2 = n => String(n).padStart(2, '0'), txt = f ? d2(f.getDate()) + '/' + d2(f.getMonth() + 1) + '/' + f.getFullYear() + ' a las ' + d2(f.getHours()) + ':' + d2(f.getMinutes()) : s;
+  return '<div class="aldia' + (viejo ? ' viejo' : '') + '"><span>' + ico(viejo ? I.alerta : I.ok, 14) + (txt ? 'Actualizado el ' + esc(txt) : 'Sin fecha de actualización') + (viejo ? ' · tu PC no lo sube hace más de un día' : ' · llega solo cada noche desde tu PC') + '</span>' + (U.mlError ? '' : '<button class="enlace" data-a="ml-refrescar">Actualizar</button>') + '</div>'
     + (U.mlError ? '<p class="nota">' + esc(U.mlError) + '</p>' : '');
 }
 function vML() {
