@@ -1436,6 +1436,25 @@ function pintarKit() {
     + '<div class="btns"><button class="btn sec chico" data-a="k-mas">' + ico(I.mas, 16) + 'Otra pieza</button>' + (K.anterior ? '<button class="btn peligro chico" data-a="k-borrar">Borrar kit</button>' : '') + '</div>'
     + '<span class="aviso" id="err-kit" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="k-ok">Guardar kit</button></div>');
 }
+
+/* ============ Vendí: Mercado Libre (solo baja el stock) o por fuera (pedido con cliente) ============ */
+function abrirVendi(pid, color) {
+  const p = P(pid), v = p && V(p, color); if (!v) return; U.hoja = { t:'vendi', id:p.id }; U.vml = { pid:p.id, color };
+  abrir('<div class="cabh"><div><p class="ceja">Vendí</p><h2>' + esc(p.nombre) + (color !== 'Único' ? ' · ' + esc(color) : '') + '</h2></div>' + cerrarBtn() + '</div>'
+    + '<p class="sub">Ahora hay <b>' + pl(v.stock, 'unidad', 'unidades') + '</b>. ¿Dónde lo vendiste?</p>'
+    + '<div class="tarjeta" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><b>En Mercado Libre</b><span class="sub" style="font-size:13px">Los datos del cliente ya están en la planilla de Mercado Libre. Acá solo baja el stock.</span>'
+    + '<div class="campo"><label for="vml-cant">¿Cuántas vendiste?</label><input id="vml-cant" type="number" inputmode="numeric" min="1" value="1"></div>'
+    + '<span class="aviso" id="err-vml" hidden></span><button class="btn" data-a="vendi-ml">Vendí en Mercado Libre</button></div>'
+    + '<div class="tarjeta" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><b>Por fuera</b><span class="sub" style="font-size:13px">WhatsApp, Instagram o en persona: cargás los datos del cliente y queda el pedido.</span>'
+    + '<button class="btn sec" data-a="vendi-fuera" data-id="' + p.id + '" data-c="' + esc(color) + '">Vendí por fuera</button></div>');
+}
+function guardarVendiML() {
+  const p = P(U.vml.pid), v = p && V(p, U.vml.color), n = Number($('#vml-cant').value), e = $('#err-vml');
+  if (!v) return;
+  if (!Number.isInteger(n) || n < 1) { e.textContent = 'Poné cuántas vendiste (1 o más).'; e.hidden = false; return; }
+  soloStock({ action:'venta', destino:p.kit ? v.id : 'P:' + v.id, cant:n, canal:'Mercado Libre', nota:'Vendí en Mercado Libre' },
+    'Mercado Libre: bajaron ' + pl(n, 'unidad', 'unidades') + ' de ' + p.nombre + (U.vml.color !== 'Único' ? ' ' + U.vml.color : ''), '[data-a="vendi-ml"]', '#err-vml');
+}
 function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab" data-r="' + r + '" aria-pressed="' + (k === r) + '">' + n + '</button>'; return '<div class="seg tabs-prod">' + t('productos', 'Stock') + t('catalogo', 'Catálogo') + t('compras', 'Compras') + t('desechos', 'Desechados') + '</div>'; }
 function vStock() {
   const un = DB.productos.reduce((s, p) => s + fisicoP(p), 0), val = DB.productos.reduce((s, p) => s + fisicoP(p) * p.costo, 0), rep = DB.productos.filter(p => estadoProd(p) !== 'ok').length;
@@ -1763,7 +1782,9 @@ document.addEventListener('click', e => {
     case 'conte': abrirConteo(d.id, d.c); break;
     case 'compre': abrirCompra(d.id, d.c); break;
     case 'guardar-conteo': guardarConteo(); break;
-    case 'vendi': { const p = P(d.id); if (!p) break; cerrar(); U.B = borrador(); U.B.items[p.id + '|' + d.c] = 1; U.B.sel[p.id] = d.c; U.B.paso = 2; ir('nueva'); pintar(); toast('Cargá el cliente y guardá: el stock baja solo'); break; }
+    case 'vendi': if (U.real) { abrirVendi(d.id, d.c); break; }
+    case 'vendi-fuera': { const p = P(d.id); if (!p) break; cerrar(); U.B = borrador(); U.B.items[p.id + '|' + d.c] = 1; U.B.sel[p.id] = d.c; U.B.paso = 2; ir('nueva'); pintar(); toast('Cargá el cliente y guardá: el stock baja solo'); break; }
+    case 'vendi-ml': guardarVendiML(); break;
     case 'b-color': U.B.sel[d.p] = d.c; $('#lnueva').innerHTML = listaNueva(); break;
     case 'b-mas': case 'b-menos': { const B = U.B, a2 = d.k.split('|'), p = P(a2[0]), v = p && V(p, a2[1]); if (!v) break; const c = B.items[d.k] || 0, n = a === 'b-mas' ? (U.real ? c + 1 : Math.min(disp(p, v), c + 1)) : Math.max(0, c - 1); if (n) B.items[d.k] = n; else delete B.items[d.k]; B.sel[p.id] = a2[1]; $('#lnueva').innerHTML = listaNueva(); $('#pie').innerHTML = pieNueva(); break; }
     case 'b-sig': { const B = U.B; if (B.paso === 2 && (!B.cliente.trim() || (U.real && !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' ]+$/.test(B.cliente.trim())))) { $('#err-cliente').hidden = false; $('#cliente').focus(); break; } if (B.paso < 3) { B.paso++; pintar(); window.scrollTo(0, 0); } else guardarVenta(); break; }
