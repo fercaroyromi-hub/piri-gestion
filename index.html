@@ -740,6 +740,7 @@ async function guardarVentaReal() {
     const texto = textoVenta(p, a[1]); if (!texto) { toast('Revisá el nombre de ' + p.nombre + '.'); return; }
     lineas.push({ texto, cant, precio, pid:v && !p.kit ? v.id : '', destino:p.kit ? v.id : 'P:' + (v ? v.id : '') });
   }
+  for (const l of (B.libres || [])) { if (!Number.isInteger(l.precio) || l.precio < 1) { toast('Falta el precio de ' + l.texto + '.'); return; } lineas.push({ texto:l.texto, cant:l.cant, precio:l.precio, libre:true }); }
   if (!lineas.length) { toast('El pedido necesita al menos un producto.'); return; }
   const venta = { fecha:B.fecha || hoy(), vendedor:B.vendedor, canal:B.canal, cliente:cli, tel, estado:B.cobrado ? 'Entregado' : (EST_V[B.estado] || 'En preparación'), cobrado:!!B.cobrado, notas:B.notas.trim(), sena:B.cobrado ? 0 : Math.max(0, Math.floor(Number(B.sena) || 0)),
     items:lineas.map(l => ({ producto:l.texto, cantidad:l.cant, precio:l.precio })) };
@@ -749,10 +750,11 @@ async function guardarVentaReal() {
     const pins = leerPins();
     const jv = await pedir(API_V, { pin:pins.v, action:'guardar', venta });
     id = jv.id;
+    for (const l of lineas.filter(x => x.libre)) { try { await pedir(API_S, { pin:pins.s, usuario:B.vendedor || usuarioStock(), action:'asignar', texto:l.texto, destino:'IGNORAR' }); } catch (e) {} }
     let js = await pedir(API_S, { pin:pins.s, usuario:B.vendedor || usuarioStock(), action:'init' });
-    try { js = await descontarVenta(id, lineas, js, B.vendedor); } catch (e) { toast('Pedido guardado, pero no pude descontar el stock: ' + e.message); }
+    try { js = await descontarVenta(id, lineas.filter(x => !x.libre), js, B.vendedor); } catch (e) { toast('Pedido guardado, pero no pude descontar el stock: ' + e.message); }
     ponerReal(jv, js);
-    const quedan = (js.pendientes || []).filter(x => String(x.id) === String(id) || lineas.some(l => nrm(l.texto) === nrm(x.producto))).length;
+    const quedan = (js.pendientes || []).filter(x => String(x.id) === String(id) || lineas.some(l => !l.libre && nrm(l.texto) === nrm(x.producto))).length;
     U.ocupado = false; U.B = null; U.sub = 'pedidos'; U.fped = venta.estado === 'Entregado' ? 'todos' : 'pend';
     U.pend = id; ir('ventas');
     toast('Pedido ' + (DB.ventas.find(x => x.id === id) || { n:id }).n + ' guardado' + (quedan ? '. Revisá "Ventas sin asignar" en Pirí Stock' : '. Stock descontado'));
@@ -1455,6 +1457,34 @@ function guardarVendiML() {
   soloStock({ action:'venta', destino:p.kit ? v.id : 'P:' + v.id, cant:n, canal:'Mercado Libre', nota:'Vendí en Mercado Libre' },
     'Mercado Libre: bajaron ' + pl(n, 'unidad', 'unidades') + ' de ' + p.nombre + (U.vml.color !== 'Único' ? ' ' + U.vml.color : ''), '[data-a="vendi-ml"]', '#err-vml');
 }
+
+/* ============ Productos a medida (bases de torta, estrellas…): van al pedido y no tocan el stock ============ */
+const textoLibre = t => String(t || '').toUpperCase().normalize('NFC').replace(/×/g, 'X').replace(/[^A-ZÁÉÍÓÚÜÑ0-9 .+\/\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+function libresHTML() {
+  const L = U.B.libres || [];
+  return '<button class="btn sec" style="width:100%" data-a="libre-nuevo">' + ico(I.mas, 18) + 'Producto a medida (base de torta, estrellas…)</button>'
+    + L.map((l, j) => '<div class="tarjeta prod en" style="padding:10px 14px"><div class="arriba"><div class="nom"><b>' + l.cant + ' × ' + esc(l.texto) + '</b><span class="sub" style="font-size:12px">A medida · ' + fmt(l.precio) + ' c/u · no toca el stock</span></div><button class="btn sec chico" data-a="libre-quitar" data-k="' + j + '">Quitar</button></div></div>').join('');
+}
+function abrirLibre() {
+  U.hoja = { t:'libre' };
+  abrir('<div class="cabh"><div><p class="ceja">Nuevo pedido</p><h2>Producto a medida</h2></div>' + cerrarBtn() + '</div>'
+    + '<p class="sub">Para lo que hacés a pedido y no tenés en Stock. Se guarda en el pedido y cuenta en Resultados, pero no baja el stock.</p>'
+    + '<div class="campo"><label for="l-texto">¿Qué es? (con la medida)</label><input id="l-texto" maxlength="60" placeholder="Ej. Base de torta 30x30"></div>'
+    + '<div class="dos"><div class="campo"><label for="l-cant">Cantidad</label><input id="l-cant" type="number" inputmode="numeric" min="1" value="1"></div><div class="campo"><label for="l-precio">Precio por unidad</label><input id="l-precio" type="number" inputmode="numeric" min="1" placeholder="$"></div></div>'
+    + '<span class="aviso" id="err-libre" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="libre-ok">Agregar al pedido</button></div>');
+  const i = $('#l-texto'); if (i) i.focus();
+}
+function guardarLibre() {
+  const e = $('#err-libre'), err = t => { e.textContent = t; e.hidden = false; };
+  const texto = textoLibre($('#l-texto').value), cant = Number($('#l-cant').value), precio = Number($('#l-precio').value);
+  if (!texto) return err('Escribí qué es, por ejemplo "Base de torta 30x30".');
+  if (DB.productos.some(p => p.variantes.some(v => nrm(textoVenta(p, v.color)) === nrm(texto)))) return err('Ese producto ya está en Stock: elegilo de la lista.');
+  if (!Number.isInteger(cant) || cant < 1) return err('Poné la cantidad (1 o más).');
+  if (!Number.isInteger(precio) || precio < 1) return err('Poné el precio por unidad.');
+  const B = U.B; B.libres = B.libres || [];
+  const ya = B.libres.find(l => l.texto === texto && l.precio === precio); if (ya) ya.cant += cant; else B.libres.push({ texto, cant, precio });
+  cerrar(); pintar(); toast('Agregado: ' + texto);
+}
 function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab" data-r="' + r + '" aria-pressed="' + (k === r) + '">' + n + '</button>'; return '<div class="seg tabs-prod">' + t('productos', 'Stock') + t('catalogo', 'Catálogo') + t('compras', 'Compras') + t('desechos', 'Desechados') + '</div>'; }
 function vStock() {
   const un = DB.productos.reduce((s, p) => s + fisicoP(p), 0), val = DB.productos.reduce((s, p) => s + fisicoP(p) * p.costo, 0), rep = DB.productos.filter(p => estadoProd(p) !== 'ok').length;
@@ -1522,7 +1552,7 @@ function vMas() {
 
 /* ============ Nueva venta ============ */
 function precioB(k, p) { const B = U.B; return U.real && B.precios && B.precios[k] != null && B.precios[k] !== '' ? Number(B.precios[k]) || 0 : p.precio; }
-function totalB() { const B = U.B; let t = 0, n = 0; for (const k in B.items) { const pid = k.split('|')[0], p = P(pid); if (p) { t += precioB(k, p) * B.items[k]; n += B.items[k]; } } return { bruto:t, n, total: Math.max(0, t - (U.real ? 0 : Number(B.descuento) || 0)) }; }
+function totalB() { const B = U.B; let t = 0, n = 0; for (const k in B.items) { const pid = k.split('|')[0], p = P(pid); if (p) { t += precioB(k, p) * B.items[k]; n += B.items[k]; } } for (const l of (B.libres || [])) { t += (Number(l.precio) || 0) * l.cant; n += l.cant; } return { bruto:t, n, total: Math.max(0, t - (U.real ? 0 : Number(B.descuento) || 0)) }; }
 function listaNueva() {
   const B = U.B, q = B.q.trim().toLowerCase();
   const L = DB.productos.filter(p => !q || (p.nombre + ' ' + p.variantes.map(v => v.color).join(' ')).toLowerCase().indexOf(q) >= 0);
@@ -1535,13 +1565,13 @@ function listaNueva() {
       + '<div class="seg">' + p.variantes.map(x => { const n = B.items[p.id + '|' + x.color] || 0; return '<button class="chip" data-a="b-color" data-p="' + p.id + '" data-c="' + esc(x.color) + '" aria-pressed="' + (x.color === color) + '"><span class="punto" style="background:' + tono(x.color) + '"></span>' + esc(x.color) + (n ? ' × ' + n : '') + '</button>'; }).join('') + '</div></div>';
   }).join('') : '<div class="tarjeta vacio">Ningún producto coincide.</div>';
 }
-function resumenItems() { const B = U.B; return Object.keys(B.items).map(k => { const a = k.split('|'), p = P(a[0]); if (U.real) { const pr = precioB(k, p); return '<tr><td>' + B.items[k] + ' × ' + esc(p.nombre) + (a[1] !== 'Único' ? ' · ' + esc(a[1]) : '') + '<div class="campo" style="margin-top:6px"><label for="pr-' + esc(k) + '">Precio por unidad</label><input id="pr-' + esc(k) + '" data-pr="' + esc(k) + '" type="number" inputmode="numeric" min="1" value="' + (pr || '') + '" placeholder="Precio"></div></td><td class="num" data-sub="' + esc(k) + '">' + fmt(pr * B.items[k]) + '</td></tr>'; } return '<tr><td>' + B.items[k] + ' × ' + esc(p.nombre) + ' · ' + esc(a[1]) + '</td><td class="num">' + fmt(p.precio * B.items[k]) + '</td></tr>'; }).join(''); }
+function resumenItems() { const B = U.B; return (B.libres || []).map((l, j) => '<tr><td>' + l.cant + ' × ' + esc(l.texto) + ' <span class="sub">(a medida)</span><div class="campo" style="margin-top:6px"><label for="lp-' + j + '">Precio por unidad</label><input id="lp-' + j + '" data-lp="' + j + '" type="number" inputmode="numeric" min="1" value="' + (l.precio || '') + '"></div></td><td class="num" data-lsub="' + j + '">' + fmt(l.precio * l.cant) + '</td></tr>').join('') + Object.keys(B.items).map(k => { const a = k.split('|'), p = P(a[0]); if (U.real) { const pr = precioB(k, p); return '<tr><td>' + B.items[k] + ' × ' + esc(p.nombre) + (a[1] !== 'Único' ? ' · ' + esc(a[1]) : '') + '<div class="campo" style="margin-top:6px"><label for="pr-' + esc(k) + '">Precio por unidad</label><input id="pr-' + esc(k) + '" data-pr="' + esc(k) + '" type="number" inputmode="numeric" min="1" value="' + (pr || '') + '" placeholder="Precio"></div></td><td class="num" data-sub="' + esc(k) + '">' + fmt(pr * B.items[k]) + '</td></tr>'; } return '<tr><td>' + B.items[k] + ' × ' + esc(p.nombre) + ' · ' + esc(a[1]) + '</td><td class="num">' + fmt(p.precio * B.items[k]) + '</td></tr>'; }).join(''); }
 function vNueva() {
   const B = U.B;
   const pasos = '<div class="stepper"><div class="' + (B.paso === 1 ? 'on' : '') + '">1 · Productos</div><div class="' + (B.paso === 2 ? 'on' : '') + '">2 · Cliente</div><div class="' + (B.paso === 3 ? 'on' : '') + '">3 · Confirmar</div></div>';
   const inp = (id, et, val, extra) => '<div class="campo"><label for="' + id + '">' + et + '</label><input id="' + id + '" data-b="' + id + '" value="' + esc(val) + '" ' + (extra || '') + '></div>';
   const sel = (id, et, ops, val) => '<div class="campo"><label for="' + id + '">' + et + '</label><select id="' + id + '" data-b="' + id + '">' + ops.map(o => '<option value="' + esc(o[0]) + '"' + (val === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div>';
-  if (B.paso === 1) return pasos + '<div class="campo"><label for="qn">Buscar producto o color</label><input id="qn" type="search" placeholder="Ej. termo negro" value="' + esc(B.q) + '"></div><div class="lista" id="lnueva">' + listaNueva() + '</div>';
+  if (B.paso === 1) return pasos + '<div class="campo"><label for="qn">Buscar producto o color</label><input id="qn" type="search" placeholder="Ej. termo negro" value="' + esc(B.q) + '"></div>' + (U.real ? libresHTML() : '') + '<div class="lista" id="lnueva">' + listaNueva() + '</div>';
   if (B.paso === 2) {
     const prev = Array.from(new Set(DB.ventas.map(v => v.cliente))).sort();
     return pasos + '<div class="campo"><label for="cliente">Cliente</label><input id="cliente" data-b="cliente" list="clientes" autocomplete="off" placeholder="Nombre y apellido" value="' + esc(B.cliente) + '"><datalist id="clientes">' + prev.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist><span class="aviso" id="err-cliente" hidden>Escribí el nombre del cliente, solo con letras.</span></div>'
@@ -1785,6 +1815,9 @@ document.addEventListener('click', e => {
     case 'vendi': if (U.real) { abrirVendi(d.id, d.c); break; }
     case 'vendi-fuera': { const p = P(d.id); if (!p) break; cerrar(); U.B = borrador(); U.B.items[p.id + '|' + d.c] = 1; U.B.sel[p.id] = d.c; U.B.paso = 2; ir('nueva'); pintar(); toast('Cargá el cliente y guardá: el stock baja solo'); break; }
     case 'vendi-ml': guardarVendiML(); break;
+    case 'libre-nuevo': abrirLibre(); break;
+    case 'libre-ok': guardarLibre(); break;
+    case 'libre-quitar': U.B.libres.splice(Number(d.k), 1); pintar(); break;
     case 'b-color': U.B.sel[d.p] = d.c; $('#lnueva').innerHTML = listaNueva(); break;
     case 'b-mas': case 'b-menos': { const B = U.B, a2 = d.k.split('|'), p = P(a2[0]), v = p && V(p, a2[1]); if (!v) break; const c = B.items[d.k] || 0, n = a === 'b-mas' ? (U.real ? c + 1 : Math.min(disp(p, v), c + 1)) : Math.max(0, c - 1); if (n) B.items[d.k] = n; else delete B.items[d.k]; B.sel[p.id] = a2[1]; $('#lnueva').innerHTML = listaNueva(); $('#pie').innerHTML = pieNueva(); break; }
     case 'b-sig': { const B = U.B; if (B.paso === 2 && (!B.cliente.trim() || (U.real && !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' ]+$/.test(B.cliente.trim())))) { $('#err-cliente').hidden = false; $('#cliente').focus(); break; } if (B.paso < 3) { B.paso++; pintar(); window.scrollTo(0, 0); } else guardarVenta(); break; }
@@ -1797,6 +1830,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'qst') { U.qst = t.value; $('#lst').innerHTML = listaStock(); }
   else if (t.id === 'qn') { U.B.q = t.value; $('#lnueva').innerHTML = listaNueva(); }
   else if (t.dataset.pr && U.B) { (U.B.precios = U.B.precios || {})[t.dataset.pr] = t.value; const p = P(t.dataset.pr.split('|')[0]), s = document.querySelector('[data-sub="' + CSS.escape(t.dataset.pr) + '"]'); if (p && s) s.textContent = fmt(precioB(t.dataset.pr, p) * (U.B.items[t.dataset.pr] || 0)); $('#pie').innerHTML = pieNueva(); }
+  else if (t.dataset.lp != null && U.B && U.B.libres) { const l = U.B.libres[Number(t.dataset.lp)]; if (l) { l.precio = Number(t.value) || 0; const s2 = document.querySelector('[data-lsub="' + t.dataset.lp + '"]'); if (s2) s2.textContent = fmt(l.precio * l.cant); $('#pie').innerHTML = pieNueva(); } }
   else if (t.dataset.b && U.B) { U.B[t.dataset.b] = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.b === 'descuento') $('#pie').innerHTML = pieNueva(); }
 });
 document.addEventListener('change', e => {
