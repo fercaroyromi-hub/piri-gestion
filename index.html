@@ -1468,10 +1468,11 @@ function pintarKit() {
 function abrirVendi(pid, color) {
   const p = P(pid), v = p && V(p, color); if (!v) return; U.hoja = { t:'vendi', id:p.id }; U.vml = { pid:p.id, color };
   abrir('<div class="cabh"><div><p class="ceja">Vendí</p><h2>' + esc(p.nombre) + (color !== 'Único' ? ' · ' + esc(color) : '') + '</h2></div>' + cerrarBtn() + '</div>'
-    + '<p class="sub">Ahora hay <b>' + pl(v.stock, 'unidad', 'unidades') + '</b>. ¿Dónde lo vendiste?</p>'
+    + '<p class="sub">Ahora hay <b>' + pl(v.stock, 'unidad', 'unidades') + '</b>.</p>'
+    + '<div class="campo"><label for="vml-cant">¿Cuántas vendiste?</label><div class="lb-cant" style="justify-content:flex-start;gap:14px"><button class="pm" data-a="vml-mas" data-d="-1" aria-label="Una menos">' + ico(I.menos, 18) + '</button><input id="vml-cant" type="number" inputmode="numeric" min="1" value="1" style="width:90px;text-align:center;font-size:20px;font-weight:700"><button class="pm mas" data-a="vml-mas" data-d="1" aria-label="Una más">' + ico(I.mas, 18) + '</button></div></div>'
+    + '<span class="aviso" id="err-vml" hidden></span><p class="lb-tit">¿Dónde lo vendiste?</p>'
     + '<div class="tarjeta" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><b>En Mercado Libre</b><span class="sub" style="font-size:13px">Los datos del cliente ya están en la planilla de Mercado Libre. Acá solo baja el stock.</span>'
-    + '<div class="campo"><label for="vml-cant">¿Cuántas vendiste?</label><input id="vml-cant" type="number" inputmode="numeric" min="1" value="1"></div>'
-    + '<span class="aviso" id="err-vml" hidden></span><button class="btn" data-a="vendi-ml">Vendí en Mercado Libre</button></div>'
+    + '<button class="btn" data-a="vendi-ml">Vendí en Mercado Libre</button></div>'
     + '<div class="tarjeta" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><b>Por fuera</b><span class="sub" style="font-size:13px">WhatsApp, Instagram o en persona: cargás los datos del cliente y queda el pedido.</span>'
     + '<button class="btn sec" data-a="vendi-fuera" data-id="' + p.id + '" data-c="' + esc(color) + '">Vendí por fuera</button></div>');
 }
@@ -1887,7 +1888,8 @@ document.addEventListener('click', e => {
     case 'compre': abrirCompra(d.id, d.c); break;
     case 'guardar-conteo': guardarConteo(); break;
     case 'vendi': if (U.real) { abrirVendi(d.id, d.c); break; }
-    case 'vendi-fuera': { const p = P(d.id); if (!p) break; cerrar(); U.B = borrador(); U.B.items[p.id + '|' + d.c] = 1; U.B.sel[p.id] = d.c; U.B.paso = 2; ir('nueva'); pintar(); toast('Cargá el cliente y guardá: el stock baja solo'); break; }
+    case 'vml-mas': { const i = $('#vml-cant'); i.value = Math.max(1, (Math.floor(Number(i.value)) || 1) + Number(d.d)); break; }
+    case 'vendi-fuera': { const p = P(d.id); if (!p) break; const ci = $('#vml-cant'), nf = ci ? Math.floor(Number(ci.value)) : 1; if (ci && !(nf >= 1)) { const e = $('#err-vml'); e.textContent = 'Poné cuántas vendiste (1 o más).'; e.hidden = false; break; } cerrar(); U.B = borrador(); U.B.items[p.id + '|' + d.c] = nf || 1; U.B.sel[p.id] = d.c; U.B.paso = 2; ir('nueva'); pintar(); toast('Cargá el cliente y guardá: el stock baja solo'); break; }
     case 'vendi-ml': guardarVendiML(); break;
     case 'libre-nuevo': abrirLibre(); break;
     case 'libre-ok': guardarLibre(); break;
