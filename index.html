@@ -398,6 +398,31 @@ nav.inf a.nueva{justify-self:center;width:58px;height:58px;min-height:58px;margi
 #candado img{width:92px;height:92px;border-radius:24px;margin:0 auto}
 #candado input{text-align:center;font-size:24px;letter-spacing:.35em}
 #candado .olv{background:none;border:0;font-size:13px;text-decoration:underline;opacity:.7;padding:8px}
+.hoja{overscroll-behavior:contain}
+html.con-hoja,html.con-hoja body{overflow:hidden}
+.lb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lb-op{min-height:88px;border:1.5px solid var(--borde);border-radius:18px;background:var(--tarjeta);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:var(--tinta);padding:10px 4px;text-align:center;line-height:1.15}
+.lb-op svg{color:var(--suave)}
+.lb-op[aria-pressed="true"]{border-color:var(--verde);background:var(--verde-fondo);color:var(--verde);box-shadow:0 0 0 1px var(--verde) inset}
+.lb-op[aria-pressed="true"] svg{color:var(--verde)}
+.lb-tit{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:2px 0 -4px}
+.lb-med{display:flex;align-items:flex-end;gap:10px}
+.lb-med .campo{flex:1;min-width:0}
+.lb-med .por{font-size:20px;color:var(--suave);padding-bottom:12px}
+.lb-in{position:relative}
+.lb-in input{font-size:20px !important;font-weight:600;padding-right:46px !important}
+.lb-in .u{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--suave);pointer-events:none}
+.lb-in input::-webkit-inner-spin-button,.lb-in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lb-in input{-moz-appearance:textfield;appearance:textfield}
+.lb-in.pre input{padding-left:30px !important;padding-right:14px !important}
+.lb-in.pre .u{left:14px;right:auto}
+.lb-cant{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px}
+.lb-cant output{font-size:20px;font-weight:700;min-width:28px;text-align:center}
+.lb-plano{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--tarjeta);border:1px dashed var(--borde2);border-radius:18px}
+.lb-plano svg{flex:none;color:var(--verde)}
+.lb-plano .tx{min-width:0;display:flex;flex-direction:column;gap:3px}
+.lb-plano b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.lb-nota{font-size:12.5px;color:var(--suave);display:flex;gap:8px;align-items:flex-start}
 .velo{position:fixed;inset:0;z-index:20;background:rgba(15,12,8,.6);display:flex;align-items:flex-end;justify-content:center}
 .hoja{width:100%;max-width:480px;max-height:92%;overflow-y:auto;background:var(--fondo);border-radius:26px 26px 0 0;padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px}
 .hoja .cabh{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -1468,11 +1493,14 @@ function libresHTML() {
 const LB_TIPOS = ['Base de torta', 'Estrella', 'Corazón', 'Cartel o nombre', 'Otro'], LB_FORMAS = ['Redonda', 'Cuadrada', 'Rectangular'];
 const lbConForma = t => t === 'Base de torta' || t === 'Cartel o nombre' || t === 'Otro';
 function lbForma(L) { return lbConForma(L.tipo) ? L.forma : L.tipo === 'Estrella' ? 'Estrella' : 'Corazón'; }
-function lbDibujo(f) {
-  const c = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"';
-  const d = { Redonda:'<circle cx="24" cy="24" r="17" ' + c + '/>', Cuadrada:'<rect x="8" y="8" width="32" height="32" rx="3" ' + c + '/>', Rectangular:'<rect x="4" y="13" width="40" height="22" rx="3" ' + c + '/>',
-    Estrella:'<path d="M24 5l5.6 12.2 13.2 1.4-9.9 8.9 2.8 13L24 33.9 12.3 40.5l2.8-13-9.9-8.9 13.2-1.4z" ' + c + '/>', 'Corazón':'<path d="M24 41S6 29.5 6 17.5A9.5 9.5 0 0 1 24 13a9.5 9.5 0 0 1 18 4.5C42 29.5 24 41 24 41z" ' + c + '/>' }[f];
-  return d ? '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">' + d + '</svg>' : '';
+function lbDibujo(f, t) {
+  const c = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+  const d = { Redonda:'<circle cx="24" cy="24" r="16" ' + c + '/>', Cuadrada:'<rect x="8.5" y="8.5" width="31" height="31" rx="2.5" ' + c + '/>', Rectangular:'<rect x="4.5" y="13.5" width="39" height="21" rx="2.5" ' + c + '/>',
+    Estrella:'<path d="M24 6.5l5.2 11.1 12.1 1.4-9 8.2 2.5 12L24 33.1l-10.8 6.1 2.5-12-9-8.2 12.1-1.4z" ' + c + '/>', 'Corazón':'<path d="M24 40S7 29.7 7 18.2A8.8 8.8 0 0 1 24 14a8.8 8.8 0 0 1 17 4.2C41 29.7 24 40 24 40z" ' + c + '/>',
+    'Base de torta':'<path d="M12 21V13.5c0-1.4 5.4-2.5 12-2.5s12 1.1 12 2.5V21" ' + c + '/><path d="M12 15.5c2 1.6 4 1.6 6 0s4-1.6 6 0 4 1.6 6 0 4-1.6 6 0" ' + c + '/><path d="M5 23.5c0 1.6 8.5 3 19 3s19-1.4 19-3" ' + c + '/><path d="M24 27v8M17 39c0-2.2 3.1-4 7-4s7 1.8 7 4z" ' + c + '/>',
+    'Cartel o nombre':'<rect x="5.5" y="12.5" width="37" height="23" rx="3" ' + c + '/><path d="M12 21h24M15 27h18" ' + c + '/>', Otro:'<circle cx="24" cy="24" r="16" ' + c + ' stroke-dasharray="3 4"/><path d="M24 17v14M17 24h14" ' + c + '/>' }[f];
+  const n = t || 44;
+  return d ? '<svg viewBox="0 0 48 48" width="' + n + '" height="' + n + '" aria-hidden="true">' + d + '</svg>' : '';
 }
 function lbTexto(L) {
   const n = x => String(x || '').replace(',', '.').trim(), a = n(L.a), b = n(L.b), f = lbForma(L);
@@ -1483,22 +1511,39 @@ function lbTexto(L) {
 function abrirLibre() { U.hoja = { t:'libre' }; U.lb = U.lb || { tipo:'Base de torta', forma:'Redonda', a:'', b:'', det:'', otro:'', cant:1, precio:'' }; pintarLibre(); }
 function leerLibre() { document.querySelectorAll('[data-lb]').forEach(i => { U.lb[i.dataset.lb] = i.value; }); }
 function pintarLibre() {
-  const L = U.lb, f = lbForma(L), chips = (arr, campo) => '<div class="seg" style="flex-wrap:wrap">' + arr.map(x => '<button class="chip" data-a="lb-chip" data-c="' + campo + '" data-v="' + esc(x) + '" aria-pressed="' + (L[campo] === x) + '">' + esc(x) + '</button>').join('') + '</div>';
-  const num = (k, et) => '<div class="campo"><label for="lb-' + k + '">' + et + '</label><input id="lb-' + k + '" data-lb="' + k + '" type="text" inputmode="decimal" maxlength="6" value="' + esc(L[k]) + '" placeholder="cm"></div>';
-  const medidas = f === 'Redonda' ? num('a', 'Diámetro (cm)') : f === 'Cuadrada' ? num('a', 'Lado (cm)') : '<div class="dos">' + num('a', 'Ancho (cm)') + num('b', 'Alto (cm)') + '</div>';
-  abrir('<div class="cabh"><div><p class="ceja">Nuevo pedido</p><h2>Producto a medida</h2></div>' + cerrarBtn() + '</div>'
-    + '<div class="campo"><label>¿Qué es?</label>' + chips(LB_TIPOS, 'tipo') + '</div>'
+  const L = U.lb, f = lbForma(L);
+  const ops = (arr, campo, icono) => '<div class="lb-grid">' + arr.map(x => '<button class="lb-op" data-a="lb-chip" data-c="' + campo + '" data-v="' + esc(x) + '" aria-pressed="' + (L[campo] === x) + '">' + lbDibujo(icono ? icono(x) : x, 34) + '<span>' + esc(x) + '</span></button>').join('') + '</div>';
+  const num = (k, et) => '<div class="campo"><label for="lb-' + k + '">' + et + '</label><div class="lb-in"><input id="lb-' + k + '" data-lb="' + k + '" type="text" inputmode="decimal" maxlength="6" value="' + esc(L[k]) + '" placeholder="0" autocomplete="off"><span class="u">cm</span></div></div>';
+  const medidas = f === 'Redonda' ? '<div class="lb-med">' + num('a', 'Diámetro') + '</div>' : f === 'Cuadrada' ? '<div class="lb-med">' + num('a', 'Lado') + '</div>' : '<div class="lb-med">' + num('a', 'Ancho') + '<span class="por">×</span>' + num('b', 'Alto') + '</div>';
+  abrir('<div class="cabh"><div><p class="ceja">Venta directa</p><h2>Producto a medida</h2></div>' + cerrarBtn() + '</div>'
+    + '<p class="lb-tit">¿Qué es?</p>' + ops(LB_TIPOS, 'tipo')
     + (L.tipo === 'Otro' ? '<div class="campo"><label for="lb-otro">Nombre</label><input id="lb-otro" data-lb="otro" maxlength="40" value="' + esc(L.otro) + '" placeholder="Ej. Llavero, Topper, Caja"></div>' : '')
-    + (lbConForma(L.tipo) ? '<div class="campo"><label>Forma</label>' + chips(LB_FORMAS, 'forma') + '</div>' : '')
-    + medidas
+    + (lbConForma(L.tipo) ? '<p class="lb-tit">Forma</p>' + ops(LB_FORMAS, 'forma') : '')
+    + '<p class="lb-tit">Medida</p>' + medidas
     + '<div class="campo"><label for="lb-det">Detalle (opcional)</label><input id="lb-det" data-lb="det" maxlength="40" value="' + esc(L.det) + '" placeholder="Ej. MDF 3 mm, con nombre, blanca"></div>'
-    + '<div class="dos"><div class="campo"><label for="lb-cant">Cantidad</label><input id="lb-cant" data-lb="cant" type="number" inputmode="numeric" min="1" value="' + esc(L.cant) + '"></div><div class="campo"><label for="lb-precio">Precio por unidad</label><input id="lb-precio" data-lb="precio" type="number" inputmode="numeric" min="1" value="' + esc(L.precio) + '" placeholder="$"></div></div>'
-    + '<div class="tarjeta" id="lb-vista" style="padding:12px 14px;display:flex;align-items:center;gap:14px">' + lbVista() + '</div>'
+    + '<div class="dos"><div class="campo"><label>Cantidad</label><div class="lb-cant"><button class="pm" data-a="lb-cant" data-d="-1" aria-label="Uno menos">' + ico(I.menos, 18) + '</button><output id="lb-n">' + (Number(L.cant) || 1) + '</output><button class="pm mas" data-a="lb-cant" data-d="1" aria-label="Uno más">' + ico(I.mas, 18) + '</button></div></div>'
+    + '<div class="campo"><label for="lb-precio">Precio por unidad</label><div class="lb-in pre"><input id="lb-precio" data-lb="precio" type="number" inputmode="numeric" min="1" value="' + esc(L.precio) + '" placeholder="0"><span class="u">$</span></div></div></div>'
+    + '<div class="lb-plano" id="lb-vista">' + lbVista() + '</div>'
+    + '<p class="lb-nota">' + ico(I.flecha, 14) + '<span>Después tocás <b>Continuar a Cliente</b> y ponés quién lo compra y si fue por WhatsApp, Instagram u otro.</span></p>'
     + '<span class="aviso" id="err-libre" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="libre-ok">Agregar al pedido</button></div>');
 }
+function lbPlano(L) {
+  const f = lbForma(L), num = x => Number(String(x || '').replace(',', '.')) || 0, a = num(L.a), b = f === 'Redonda' || f === 'Cuadrada' ? a : num(L.b);
+  const W = 116, H = 104, mx = Math.max(a, b) || 1, w = a && b ? Math.max(26, 76 * a / mx) : 76, h = a && b ? Math.max(26, 76 * b / mx) : (f === 'Rectangular' ? 44 : 76);
+  const x = (W - w) / 2 - 6, y = (H - h) / 2 - 8, cota = 'stroke="currentColor" stroke-width="1" opacity=".55"', txt = 'font-size="10" font-family="inherit" fill="var(--suave)" text-anchor="middle"';
+  const marca = 'fill="var(--verde-fondo)" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 3"';
+  let forma;
+  if (f === 'Redonda') forma = '<circle cx="' + (x + w / 2) + '" cy="' + (y + h / 2) + '" r="' + (w / 2) + '" ' + marca + '/>';
+  else if (f === 'Cuadrada' || f === 'Rectangular') forma = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" ' + marca + '/>';
+  else forma = '<g transform="translate(' + x + ' ' + y + ') scale(' + (w / 48) + ' ' + (h / 48) + ')"><path vector-effect="non-scaling-stroke" d="' + (f === 'Estrella' ? 'M24 2l6.6 14 15.4 1.8-11.4 10.5 3.2 15.2L24 35.8 10.2 43.5l3.2-15.2L2 17.8 17.4 16z' : 'M24 46S1 31.5 1 15.5A12 12 0 0 1 24 9.5a12 12 0 0 1 23 6C47 31.5 24 46 24 46z') + '" ' + marca + '/></g>';
+  const yb = y + h + 9, xr = x + w + 9;
+  const abajo = a ? '<path d="M' + x + ' ' + yb + 'H' + (x + w) + 'M' + x + ' ' + (yb - 3) + 'v6M' + (x + w) + ' ' + (yb - 3) + 'v6" ' + cota + '/><text x="' + (x + w / 2) + '" y="' + (yb + 12) + '" ' + txt + '>' + esc(String(L.a).replace('.', ',')) + ' cm</text>' : '';
+  const lado = b && f !== 'Redonda' && f !== 'Cuadrada' ? '<path d="M' + xr + ' ' + y + 'V' + (y + h) + 'M' + (xr - 3) + ' ' + y + 'h6M' + (xr - 3) + ' ' + (y + h) + 'h6" ' + cota + '/><text x="' + (xr + 4) + '" y="' + (y + h / 2) + '" ' + txt + ' transform="rotate(90 ' + (xr + 4) + ' ' + (y + h / 2) + ')" dy="-2">' + esc(String(L.b).replace('.', ',')) + ' cm</text>' : '';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">' + forma + abajo + lado + '</svg>';
+}
 function lbVista() {
-  const L = U.lb, t = lbTexto(L), c = Math.max(0, Math.floor(Number(L.cant) || 0)), pr = Number(L.precio) || 0;
-  return '<span style="color:var(--pri);flex:none">' + lbDibujo(lbForma(L)) + '</span><div style="min-width:0"><span class="sub" style="font-size:12px">Así queda en el pedido</span><br><b>' + (t ? esc(t) : '<span class="sub">Completá la medida</span>') + '</b>' + (c && pr ? '<br><span class="sub" style="font-size:13px">' + c + ' × ' + fmt(pr) + ' = <b>' + fmt(c * pr) + '</b></span>' : '') + '</div>';
+  const L = U.lb, t = lbTexto(L), c = Math.max(1, Math.floor(Number(L.cant) || 1)), pr = Number(L.precio) || 0;
+  return lbPlano(L) + '<div class="tx"><span class="sub">Así queda en el pedido</span><b>' + (t ? esc(t) : '<span class="sub">Completá la medida</span>') + '</b>' + (pr ? '<span class="sub" style="font-size:13px">' + c + ' × ' + fmt(pr) + ' = <b style="font-size:14px">' + fmt(c * pr) + '</b></span>' : '') + '</div>';
 }
 function guardarLibre() {
   leerLibre(); const L = U.lb, e = $('#err-libre'), err = t => { e.textContent = t; e.hidden = false; };
@@ -1653,6 +1698,7 @@ function mostrarTexto(t) { abrir('<div class="cabh"><h2>Copiá este texto</h2>' 
 const cerrarBtn = () => '<button class="x" data-a="cerrar" aria-label="Cerrar">' + ico(I.x, 18) + '</button>';
 function abrir(html) { $('#capa').innerHTML = '<div class="velo" data-a="velo"><div class="hoja" role="dialog" aria-modal="true">' + html + '</div></div>'; const b = $('#capa .x'); if (b) b.focus(); }
 function cerrar() { $('#capa').innerHTML = ''; U.hoja = null; }
+new MutationObserver(() => document.documentElement.classList.toggle('con-hoja', !!$('#capa').firstElementChild)).observe($('#capa'), { childList:true });
 function abrirVenta(id, recien) {
   const v = DB.ventas.find(x => x.id === id); if (!v) return; U.hoja = { t:'venta', id };
   const wa = v.tel.replace(/\D/g, '').replace(/^0/, '');
@@ -1845,7 +1891,8 @@ document.addEventListener('click', e => {
     case 'vendi-ml': guardarVendiML(); break;
     case 'libre-nuevo': abrirLibre(); break;
     case 'libre-ok': guardarLibre(); break;
-    case 'lb-chip': leerLibre(); U.lb[d.c] = d.v; pintarLibre(); break;
+    case 'lb-chip': { leerLibre(); U.lb[d.c] = d.v; const y = ($('#capa .hoja') || {}).scrollTop || 0; pintarLibre(); const h = $('#capa .hoja'); if (h) h.scrollTop = y; break; }
+    case 'lb-cant': { U.lb.cant = Math.max(1, (Number(U.lb.cant) || 1) + Number(d.d)); $('#lb-n').textContent = U.lb.cant; $('#lb-vista').innerHTML = lbVista(); break; }
     case 'libre-quitar': U.B.libres.splice(Number(d.k), 1); pintar(); break;
     case 'b-color': U.B.sel[d.p] = d.c; $('#lnueva').innerHTML = listaNueva(); break;
     case 'b-mas': case 'b-menos': { const B = U.B, a2 = d.k.split('|'), p = P(a2[0]), v = p && V(p, a2[1]); if (!v) break; const c = B.items[d.k] || 0, n = a === 'b-mas' ? (U.real ? c + 1 : Math.min(disp(p, v), c + 1)) : Math.max(0, c - 1); if (n) B.items[d.k] = n; else delete B.items[d.k]; B.sel[p.id] = a2[1]; $('#lnueva').innerHTML = listaNueva(); $('#pie').innerHTML = pieNueva(); break; }
