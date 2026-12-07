@@ -1463,27 +1463,55 @@ const textoLibre = t => String(t || '').toUpperCase().normalize('NFC').replace(/
 function libresHTML() {
   const L = U.B.libres || [];
   return '<button class="btn sec" style="width:100%" data-a="libre-nuevo">' + ico(I.mas, 18) + 'Producto a medida (base de torta, estrellas…)</button>'
-    + L.map((l, j) => '<div class="tarjeta prod en" style="padding:10px 14px"><div class="arriba"><div class="nom"><b>' + l.cant + ' × ' + esc(l.texto) + '</b><span class="sub" style="font-size:12px">A medida · ' + fmt(l.precio) + ' c/u · no toca el stock</span></div><button class="btn sec chico" data-a="libre-quitar" data-k="' + j + '">Quitar</button></div></div>').join('');
+    + L.map((l, j) => '<div class="tarjeta prod en" style="padding:10px 14px"><div class="arriba"><span style="color:var(--pri);flex:none">' + lbDibujo(l.forma) + '</span><div class="nom"><b>' + l.cant + ' × ' + esc(l.texto) + '</b><span class="sub" style="font-size:12px">A medida · ' + fmt(l.precio) + ' c/u · no toca el stock</span></div><button class="btn sec chico" data-a="libre-quitar" data-k="' + j + '">Quitar</button></div></div>').join('');
 }
-function abrirLibre() {
-  U.hoja = { t:'libre' };
+const LB_TIPOS = ['Base de torta', 'Estrella', 'Corazón', 'Cartel o nombre', 'Otro'], LB_FORMAS = ['Redonda', 'Cuadrada', 'Rectangular'];
+const lbConForma = t => t === 'Base de torta' || t === 'Cartel o nombre' || t === 'Otro';
+function lbForma(L) { return lbConForma(L.tipo) ? L.forma : L.tipo === 'Estrella' ? 'Estrella' : 'Corazón'; }
+function lbDibujo(f) {
+  const c = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"';
+  const d = { Redonda:'<circle cx="24" cy="24" r="17" ' + c + '/>', Cuadrada:'<rect x="8" y="8" width="32" height="32" rx="3" ' + c + '/>', Rectangular:'<rect x="4" y="13" width="40" height="22" rx="3" ' + c + '/>',
+    Estrella:'<path d="M24 5l5.6 12.2 13.2 1.4-9.9 8.9 2.8 13L24 33.9 12.3 40.5l2.8-13-9.9-8.9 13.2-1.4z" ' + c + '/>', 'Corazón':'<path d="M24 41S6 29.5 6 17.5A9.5 9.5 0 0 1 24 13a9.5 9.5 0 0 1 18 4.5C42 29.5 24 41 24 41z" ' + c + '/>' }[f];
+  return d ? '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">' + d + '</svg>' : '';
+}
+function lbTexto(L) {
+  const n = x => String(x || '').replace(',', '.').trim(), a = n(L.a), b = n(L.b), f = lbForma(L);
+  const medida = f === 'Redonda' ? (a ? a + ' CM' : '') : f === 'Cuadrada' ? (a ? a + 'X' + a + ' CM' : '') : (a && b ? a + 'X' + b + ' CM' : '');
+  const nombre = L.tipo === 'Otro' ? (L.otro || '') : L.tipo;
+  return textoLibre([nombre, lbConForma(L.tipo) && L.tipo !== 'Otro' ? f : (L.tipo === 'Otro' && L.otro ? f : ''), medida, L.det].filter(Boolean).join(' '));
+}
+function abrirLibre() { U.hoja = { t:'libre' }; U.lb = U.lb || { tipo:'Base de torta', forma:'Redonda', a:'', b:'', det:'', otro:'', cant:1, precio:'' }; pintarLibre(); }
+function leerLibre() { document.querySelectorAll('[data-lb]').forEach(i => { U.lb[i.dataset.lb] = i.value; }); }
+function pintarLibre() {
+  const L = U.lb, f = lbForma(L), chips = (arr, campo) => '<div class="seg" style="flex-wrap:wrap">' + arr.map(x => '<button class="chip" data-a="lb-chip" data-c="' + campo + '" data-v="' + esc(x) + '" aria-pressed="' + (L[campo] === x) + '">' + esc(x) + '</button>').join('') + '</div>';
+  const num = (k, et) => '<div class="campo"><label for="lb-' + k + '">' + et + '</label><input id="lb-' + k + '" data-lb="' + k + '" type="text" inputmode="decimal" maxlength="6" value="' + esc(L[k]) + '" placeholder="cm"></div>';
+  const medidas = f === 'Redonda' ? num('a', 'Diámetro (cm)') : f === 'Cuadrada' ? num('a', 'Lado (cm)') : '<div class="dos">' + num('a', 'Ancho (cm)') + num('b', 'Alto (cm)') + '</div>';
   abrir('<div class="cabh"><div><p class="ceja">Nuevo pedido</p><h2>Producto a medida</h2></div>' + cerrarBtn() + '</div>'
-    + '<p class="sub">Para lo que hacés a pedido y no tenés en Stock. Se guarda en el pedido y cuenta en Resultados, pero no baja el stock.</p>'
-    + '<div class="campo"><label for="l-texto">¿Qué es? (con la medida)</label><input id="l-texto" maxlength="60" placeholder="Ej. Base de torta 30x30"></div>'
-    + '<div class="dos"><div class="campo"><label for="l-cant">Cantidad</label><input id="l-cant" type="number" inputmode="numeric" min="1" value="1"></div><div class="campo"><label for="l-precio">Precio por unidad</label><input id="l-precio" type="number" inputmode="numeric" min="1" placeholder="$"></div></div>'
+    + '<div class="campo"><label>¿Qué es?</label>' + chips(LB_TIPOS, 'tipo') + '</div>'
+    + (L.tipo === 'Otro' ? '<div class="campo"><label for="lb-otro">Nombre</label><input id="lb-otro" data-lb="otro" maxlength="40" value="' + esc(L.otro) + '" placeholder="Ej. Llavero, Topper, Caja"></div>' : '')
+    + (lbConForma(L.tipo) ? '<div class="campo"><label>Forma</label>' + chips(LB_FORMAS, 'forma') + '</div>' : '')
+    + medidas
+    + '<div class="campo"><label for="lb-det">Detalle (opcional)</label><input id="lb-det" data-lb="det" maxlength="40" value="' + esc(L.det) + '" placeholder="Ej. MDF 3 mm, con nombre, blanca"></div>'
+    + '<div class="dos"><div class="campo"><label for="lb-cant">Cantidad</label><input id="lb-cant" data-lb="cant" type="number" inputmode="numeric" min="1" value="' + esc(L.cant) + '"></div><div class="campo"><label for="lb-precio">Precio por unidad</label><input id="lb-precio" data-lb="precio" type="number" inputmode="numeric" min="1" value="' + esc(L.precio) + '" placeholder="$"></div></div>'
+    + '<div class="tarjeta" id="lb-vista" style="padding:12px 14px;display:flex;align-items:center;gap:14px">' + lbVista() + '</div>'
     + '<span class="aviso" id="err-libre" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="libre-ok">Agregar al pedido</button></div>');
-  const i = $('#l-texto'); if (i) i.focus();
+}
+function lbVista() {
+  const L = U.lb, t = lbTexto(L), c = Math.max(0, Math.floor(Number(L.cant) || 0)), pr = Number(L.precio) || 0;
+  return '<span style="color:var(--pri);flex:none">' + lbDibujo(lbForma(L)) + '</span><div style="min-width:0"><span class="sub" style="font-size:12px">Así queda en el pedido</span><br><b>' + (t ? esc(t) : '<span class="sub">Completá la medida</span>') + '</b>' + (c && pr ? '<br><span class="sub" style="font-size:13px">' + c + ' × ' + fmt(pr) + ' = <b>' + fmt(c * pr) + '</b></span>' : '') + '</div>';
 }
 function guardarLibre() {
-  const e = $('#err-libre'), err = t => { e.textContent = t; e.hidden = false; };
-  const texto = textoLibre($('#l-texto').value), cant = Number($('#l-cant').value), precio = Number($('#l-precio').value);
-  if (!texto) return err('Escribí qué es, por ejemplo "Base de torta 30x30".');
+  leerLibre(); const L = U.lb, e = $('#err-libre'), err = t => { e.textContent = t; e.hidden = false; };
+  const f = lbForma(L), ok = x => /^\d+([.,]\d+)?$/.test(String(x || '').trim()) && Number(String(x).replace(',', '.')) > 0;
+  if (L.tipo === 'Otro' && !String(L.otro || '').trim()) return err('Escribí qué es.');
+  if (!ok(L.a) || (f !== 'Redonda' && f !== 'Cuadrada' && !ok(L.b))) return err(f === 'Redonda' ? 'Poné el diámetro en cm.' : f === 'Cuadrada' ? 'Poné el lado en cm.' : 'Poné el ancho y el alto en cm.');
+  const texto = lbTexto(L), cant = Number(L.cant), precio = Number(L.precio);
   if (DB.productos.some(p => p.variantes.some(v => nrm(textoVenta(p, v.color)) === nrm(texto)))) return err('Ese producto ya está en Stock: elegilo de la lista.');
   if (!Number.isInteger(cant) || cant < 1) return err('Poné la cantidad (1 o más).');
   if (!Number.isInteger(precio) || precio < 1) return err('Poné el precio por unidad.');
   const B = U.B; B.libres = B.libres || [];
-  const ya = B.libres.find(l => l.texto === texto && l.precio === precio); if (ya) ya.cant += cant; else B.libres.push({ texto, cant, precio });
-  cerrar(); pintar(); toast('Agregado: ' + texto);
+  const ya = B.libres.find(l => l.texto === texto && l.precio === precio); if (ya) ya.cant += cant; else B.libres.push({ texto, cant, precio, forma:f });
+  U.lb = Object.assign({}, L, { a:'', b:'', det:'', cant:1, precio:'' }); cerrar(); pintar(); toast('Agregado: ' + texto);
 }
 function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab" data-r="' + r + '" aria-pressed="' + (k === r) + '">' + n + '</button>'; return '<div class="seg tabs-prod">' + t('productos', 'Stock') + t('catalogo', 'Catálogo') + t('compras', 'Compras') + t('desechos', 'Desechados') + '</div>'; }
 function vStock() {
@@ -1817,6 +1845,7 @@ document.addEventListener('click', e => {
     case 'vendi-ml': guardarVendiML(); break;
     case 'libre-nuevo': abrirLibre(); break;
     case 'libre-ok': guardarLibre(); break;
+    case 'lb-chip': leerLibre(); U.lb[d.c] = d.v; pintarLibre(); break;
     case 'libre-quitar': U.B.libres.splice(Number(d.k), 1); pintar(); break;
     case 'b-color': U.B.sel[d.p] = d.c; $('#lnueva').innerHTML = listaNueva(); break;
     case 'b-mas': case 'b-menos': { const B = U.B, a2 = d.k.split('|'), p = P(a2[0]), v = p && V(p, a2[1]); if (!v) break; const c = B.items[d.k] || 0, n = a === 'b-mas' ? (U.real ? c + 1 : Math.min(disp(p, v), c + 1)) : Math.max(0, c - 1); if (n) B.items[d.k] = n; else delete B.items[d.k]; B.sel[p.id] = a2[1]; $('#lnueva').innerHTML = listaNueva(); $('#pie').innerHTML = pieNueva(); break; }
@@ -1830,6 +1859,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'qst') { U.qst = t.value; $('#lst').innerHTML = listaStock(); }
   else if (t.id === 'qn') { U.B.q = t.value; $('#lnueva').innerHTML = listaNueva(); }
   else if (t.dataset.pr && U.B) { (U.B.precios = U.B.precios || {})[t.dataset.pr] = t.value; const p = P(t.dataset.pr.split('|')[0]), s = document.querySelector('[data-sub="' + CSS.escape(t.dataset.pr) + '"]'); if (p && s) s.textContent = fmt(precioB(t.dataset.pr, p) * (U.B.items[t.dataset.pr] || 0)); $('#pie').innerHTML = pieNueva(); }
+  else if (t.dataset.lb && U.lb) { U.lb[t.dataset.lb] = t.value; const er = $('#err-libre'); if (er) er.hidden = true; const vi = $('#lb-vista'); if (vi) vi.innerHTML = lbVista(); if (t.dataset.lb !== 'precio' && t.dataset.lb !== 'cant' && DB.ultPrecio && !U.lb.precio) { const up = DB.ultPrecio[nrm(lbTexto(U.lb))]; if (up) { U.lb.precio = up; const pi = $('#lb-precio'); if (pi) pi.value = up; vi.innerHTML = lbVista(); } } }
   else if (t.dataset.lp != null && U.B && U.B.libres) { const l = U.B.libres[Number(t.dataset.lp)]; if (l) { l.precio = Number(t.value) || 0; const s2 = document.querySelector('[data-lsub="' + t.dataset.lp + '"]'); if (s2) s2.textContent = fmt(l.precio * l.cant); $('#pie').innerHTML = pieNueva(); } }
   else if (t.dataset.b && U.B) { U.B[t.dataset.b] = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.b === 'descuento') $('#pie').innerHTML = pieNueva(); }
 });
