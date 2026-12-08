@@ -1052,6 +1052,19 @@
     "https://http2.mlstatic.com/D_766333-MLU99499402616_112025-O.jpg",
     "https://http2.mlstatic.com/D_662003-MLU99499402618_112025-O.jpg"
    ]
+  },
+  {
+   "id": "P42",
+   "cat": "Cajas y regalos",
+   "nombre": "Porta celular personalizado",
+   "color": "",
+   "precio": 0,
+   "stock": 0,
+   "fotos": [
+    "https://fercaroyromi-hub.github.io/piri-gestion/img/porta-celular-1.jpg",
+    "https://fercaroyromi-hub.github.io/piri-gestion/img/porta-celular-2.jpg",
+    "https://fercaroyromi-hub.github.io/piri-gestion/img/porta-celular-3.jpg"
+   ]
   }
  ],
  "destacados": [
