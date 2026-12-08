@@ -1065,6 +1065,28 @@
     "https://fercaroyromi-hub.github.io/piri-gestion/img/porta-celular-2.jpg",
     "https://fercaroyromi-hub.github.io/piri-gestion/img/porta-celular-3.jpg"
    ]
+  },
+  {
+   "id": "P43",
+   "cat": "Cajas y regalos",
+   "nombre": "Caja de té personalizada",
+   "color": "Madera natural",
+   "precio": 0,
+   "stock": 0,
+   "fotos": [
+    "https://fercaroyromi-hub.github.io/piri-gestion/img/caja-te-natural.jpg"
+   ]
+  },
+  {
+   "id": "P44",
+   "cat": "Cajas y regalos",
+   "nombre": "Caja de té personalizada",
+   "color": "Blanca",
+   "precio": 0,
+   "stock": 0,
+   "fotos": [
+    "https://fercaroyromi-hub.github.io/piri-gestion/img/caja-te-blanca.jpg"
+   ]
   }
  ],
  "destacados": [
