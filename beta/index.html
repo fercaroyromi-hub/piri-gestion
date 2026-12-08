@@ -1494,8 +1494,8 @@ function pintarLibre() {
     + '<div class="dos"><div class="campo"><label>Cantidad</label><div class="lb-cant"><button class="pm" data-a="lb-cant" data-d="-1" aria-label="Uno menos">' + ico(I.menos, 18) + '</button><output id="lb-n">' + (Number(L.cant) || 1) + '</output><button class="pm mas" data-a="lb-cant" data-d="1" aria-label="Uno más">' + ico(I.mas, 18) + '</button></div></div>'
     + '<div class="campo"><label for="lb-precio">Precio por unidad</label><div class="lb-in pre"><input id="lb-precio" data-lb="precio" type="number" inputmode="numeric" min="1" value="' + esc(L.precio) + '" placeholder="0"><span class="u">$</span></div></div></div>'
     + '<div class="lb-plano" id="lb-vista">' + lbVista() + '</div>'
-    + '<p class="lb-nota">' + ico(I.flecha, 14) + '<span>Después tocás <b>Continuar a Cliente</b> y ponés quién lo compra y si fue por WhatsApp, Instagram u otro.</span></p>'
-    + '<span class="aviso" id="err-libre" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="libre-ok">Agregar al pedido</button></div>');
+    + '<span class="aviso" id="err-libre" hidden></span><div class="btns"><button class="btn sec" data-a="libre-ok">Agregar otro producto</button><button class="btn" data-a="libre-ok" data-seguir="1">Continuar a Cliente</button></div>'
+    + '<p class="lb-nota">' + ico(I.flecha, 14) + '<span><b>Continuar a Cliente</b> agrega este producto y te lleva a poner quién lo compra y si fue por WhatsApp, Instagram u otro.</span></p>');
 }
 function lbPlano(L) {
   const f = lbForma(L), num = x => Number(String(x || '').replace(',', '.')) || 0, a = num(L.a), b = f === 'Redonda' || f === 'Cuadrada' ? a : num(L.b);
@@ -1515,7 +1515,7 @@ function lbVista() {
   const L = U.lb, t = lbTexto(L), c = Math.max(1, Math.floor(Number(L.cant) || 1)), pr = Number(L.precio) || 0;
   return lbPlano(L) + '<div class="tx"><span class="sub">Así queda en el pedido</span><b>' + (t ? esc(t) : '<span class="sub">Completá la medida</span>') + '</b>' + (pr ? '<span class="sub" style="font-size:13px">' + c + ' × ' + fmt(pr) + ' = <b style="font-size:14px">' + fmt(c * pr) + '</b></span>' : '') + '</div>';
 }
-function guardarLibre() {
+function guardarLibre(seguir) {
   leerLibre(); const L = U.lb, e = $('#err-libre'), err = t => { e.textContent = t; e.hidden = false; };
   const f = lbForma(L), ok = x => /^\d+([.,]\d+)?$/.test(String(x || '').trim()) && Number(String(x).replace(',', '.')) > 0;
   if (L.tipo === 'Otro' && !String(L.otro || '').trim()) return err('Escribí qué es.');
@@ -1526,7 +1526,7 @@ function guardarLibre() {
   if (!Number.isInteger(precio) || precio < 1) return err('Poné el precio por unidad.');
   const B = U.B; B.libres = B.libres || [];
   const ya = B.libres.find(l => l.texto === texto && l.precio === precio); if (ya) ya.cant += cant; else B.libres.push({ texto, cant, precio, forma:f });
-  U.lb = Object.assign({}, L, { a:'', b:'', det:'', cant:1, precio:'' }); cerrar(); pintar(); toast('Agregado: ' + texto);
+  U.lb = Object.assign({}, L, { a:'', b:'', det:'', cant:1, precio:'' }); cerrar(); if (seguir) { B.paso = 2; window.scrollTo(0, 0); } pintar(); toast('Agregado: ' + texto + (seguir ? '. Ahora poné el cliente' : ''));
 }
 function tabsProd(k) { const t = (r, n) => '<button class="chip" data-a="ir-tab" data-r="' + r + '" aria-pressed="' + (k === r) + '">' + n + '</button>'; return '<div class="seg tabs-prod">' + t('productos', 'Stock') + t('catalogo', 'Catálogo') + t('compras', 'Compras') + t('desechos', 'Desechados') + '</div>'; }
 function vStock() {
@@ -1880,7 +1880,7 @@ document.addEventListener('click', e => {
     case 'vendi-fuera': { const p = P(d.id); if (!p) break; const ci = $('#vml-cant'), nf = ci ? Math.floor(Number(ci.value)) : 1; if (ci && !(nf >= 1)) { const e = $('#err-vml'); e.textContent = 'Poné cuántas vendiste (1 o más).'; e.hidden = false; break; } cerrar(); U.B = borrador(); U.B.items[p.id + '|' + d.c] = nf || 1; U.B.sel[p.id] = d.c; U.B.paso = 2; ir('nueva'); pintar(); toast('Cargá el cliente y guardá: el stock baja solo'); break; }
     case 'vendi-ml': guardarVendiML(); break;
     case 'libre-nuevo': abrirLibre(); break;
-    case 'libre-ok': guardarLibre(); break;
+    case 'libre-ok': guardarLibre(!!d.seguir); break;
     case 'lb-chip': { leerLibre(); U.lb[d.c] = d.v; const y = ($('#capa .hoja') || {}).scrollTop || 0; pintarLibre(); const h = $('#capa .hoja'); if (h) h.scrollTop = y; break; }
     case 'lb-cant': { U.lb.cant = Math.max(1, (Number(U.lb.cant) || 1) + Number(d.d)); $('#lb-n').textContent = U.lb.cant; $('#lb-vista').innerHTML = lbVista(); break; }
     case 'libre-quitar': U.B.libres.splice(Number(d.k), 1); pintar(); break;
