@@ -437,6 +437,9 @@ html.con-hoja,html.con-hoja body{overflow:hidden}
 .pv-dif{align-self:flex-start;font-size:12.5px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--verde-fondo);color:var(--verde)}
 .pv-dif.baja{background:var(--rojo-fondo);color:var(--rojo-tinta)}
 .pv-dif.sube{background:var(--oro-fondo);color:var(--oro-tinta)}
+.cp-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.cp-cats::-webkit-scrollbar{display:none}
+.cp-cats .chip{flex:none}
 .pie .cat-tot{font-size:12.5px;color:var(--suave);text-align:right;margin:-4px 0 6px}
 .velo{position:fixed;inset:0;z-index:20;background:rgba(15,12,8,.6);display:flex;align-items:flex-end;justify-content:center}
 .hoja{width:100%;max-width:480px;max-height:92%;overflow-y:auto;background:var(--fondo);border-radius:26px 26px 0 0;padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px}
@@ -780,7 +783,7 @@ async function guardarVentaReal() {
     const texto = textoVenta(p, a[1]); if (!texto) { toast('Revisá el nombre de ' + p.nombre + '.'); return; }
     lineas.push({ texto, cant, precio, pid:v && !p.kit ? v.id : '', destino:p.kit ? v.id : 'P:' + (v ? v.id : '') });
   }
-  for (const l of (B.libres || [])) { if (!Number.isInteger(l.precio) || l.precio < 1) { toast('Falta el precio de ' + l.texto + '.'); return; } lineas.push({ texto:l.texto, cant:l.cant, precio:l.precio, libre:true }); }
+  for (const l of (B.libres || [])) { if (!Number.isInteger(l.precio) || l.precio < 1) { toast('Falta el precio de ' + l.texto + '.'); return; } lineas.push(l.destino ? { texto:l.texto, cant:l.cant, precio:l.precio, destino:l.destino, pid:l.destino.indexOf('P:') === 0 ? l.destino.slice(2) : '' } : { texto:l.texto, cant:l.cant, precio:l.precio, libre:true }); }
   if (!lineas.length) { toast('El pedido necesita al menos un producto.'); return; }
   const venta = { fecha:B.fecha || hoy(), vendedor:B.vendedor, canal:B.canal, cliente:cli, tel, estado:B.cobrado ? 'Entregado' : (EST_V[B.estado] || 'En preparación'), cobrado:!!B.cobrado, notas:B.notas.trim(), sena:B.cobrado ? 0 : Math.max(0, Math.floor(Number(B.sena) || 0)),
     items:lineas.map(l => ({ producto:l.texto, cantidad:l.cant, precio:l.precio })) };
@@ -1504,7 +1507,7 @@ const textoLibre = t => String(t || '').toUpperCase().normalize('NFC').replace(/
 function libresHTML() {
   const L = U.B.libres || [];
   return '<button class="btn sec" style="width:100%" data-a="libre-nuevo">' + ico(I.mas, 18) + 'Producto a medida (base de torta, estrellas…)</button>'
-    + L.map((l, j) => '<div class="tarjeta prod en" style="padding:10px 14px"><div class="arriba"><span style="color:var(--pri);flex:none">' + lbDibujo(l.forma) + '</span><div class="nom"><b>' + l.cant + ' × ' + esc(l.texto) + '</b><span class="sub" style="font-size:12px">' + (l.cat ? 'Del catálogo' : 'A medida') + ' · ' + fmt(l.precio) + ' c/u · no toca el stock</span></div><button class="btn sec chico" data-a="libre-quitar" data-k="' + j + '">Quitar</button></div></div>').join('');
+    + L.map((l, j) => '<div class="tarjeta prod en" style="padding:10px 14px"><div class="arriba"><span style="color:var(--pri);flex:none">' + lbDibujo(l.forma) + '</span><div class="nom"><b>' + l.cant + ' × ' + esc(l.texto) + '</b><span class="sub" style="font-size:12px">' + (l.cat ? 'Del catálogo' : 'A medida') + ' · ' + fmt(l.precio) + ' c/u · ' + (l.destino ? 'baja el stock' : 'no toca el stock') + '</span></div><button class="btn sec chico" data-a="libre-quitar" data-k="' + j + '">Quitar</button></div></div>').join('');
 }
 const LB_TIPOS = ['Base de torta', 'Estrella', 'Corazón', 'Cartel o nombre', 'Otro'], LB_FORMAS = ['Redonda', 'Cuadrada', 'Rectangular'];
 const lbConForma = t => t === 'Base de torta' || t === 'Cartel o nombre' || t === 'Otro';
@@ -1577,16 +1580,66 @@ function guardarLibre(seguir) {
 
 /* ============ Nuevo pedido: productos del catálogo que se hacen a pedido (no tocan el stock) ============ */
 const CAT_A_PEDIDO = ['Asado', 'Cajas y regalos', 'Cuadros y decoración', 'Caravanas de madera', 'Bases para torta con tu logo', 'Souvenirs y Navidad'];
+
+/* ============ Catálogo ↔ stock: qué producto descuenta cada artículo del catálogo ============ */
+const nrmT = s => nrm(s).toLowerCase();
+function coincide(q, texto) { const t = nrmT(q).split(' ').filter(Boolean); if (!t.length) return true; const h = ' ' + nrmT(texto) + ' '; return t.every(w => h.indexOf(w) >= 0); }
+function sinonimos(n) { const x = nrmT(n); return (/lapicera/.test(x) && !/bambu/.test(x) ? ' metal acero elegance' : '') + (/vaso/.test(x) ? ' termico' : '') + (/kit termo|set/.test(x) ? ' set matero kit' : ''); }
+// Los que se pueden saber con seguridad; el resto se pregunta una vez y queda guardado
+const CAT_STOCK = {
+  'lapicera metal con estuche mdf blanco grabado': { 'plateada':'K:Lapicera Plateada en estuche MDF blanco', 'plateada con dorado':'K:Lapicera Plateada con Dorado en estuche MDF blanco' },
+  'lapicera metal con estuche mdf blanco y grabado dorado': { 'plateada':'K:Lapicera Plateada en estuche MDF blanco', 'plateada con dorado':'K:Lapicera Plateada con Dorado en estuche MDF blanco' },
+  'set de 2 lapiceras metal con estuche mdf blanco grabado en dorado': 'K:Set de 2 lapiceras en estuche MDF blanco',
+  'set de bambu lapicera lapiz grabados con caja': 'K:Set bambú (lapicera + lápiz)',
+  'lapicera de bambu grabada con estuche': 'P:P09',
+  'vaso termico para cafe 500 ml': { 'negro':'P:P41' },
+  'vaso termico 900 ml tapa 2 en 1 con pico cebador': { 'negro':'P:P25' },
+  'termo 750 ml personalizado': { 'rosa claro':'P:P36', 'verde agua':'P:P37' },
+  'termo 1 l personalizado': { 'azul':'P:P35' },
+  'set matero 1300 ml con nombre termo mate y bombilla': { 'rosado':'P:P40', 'fucsia':'P:P38' }
+};
+const CAT_A_PEDIDO2 = ['Asado', 'Cajas y regalos', 'Cuadros y decoración', 'Caravanas de madera', 'Bases para torta con tu logo', 'Souvenirs y Navidad'];
+function cpMemoria() { try { return JSON.parse(localStorage.getItem('piri.gestion.catmap') || '{}') || {}; } catch (e) { return {}; } }
+function cpDestino(g, v) {
+  const mem = cpMemoria()[cpTexto(g, v)]; if (mem) return mem;
+  if (/^P\d+$/.test(v.id || '')) return 'P:' + v.id;
+  const m = CAT_STOCK[nrmT(g.nombre)];
+  if (typeof m === 'string') return m;
+  if (m && m[nrmT(v.color)]) return m[nrmT(v.color)];
+  if (CAT_A_PEDIDO2.indexOf(g.cat) >= 0 || /repuesto/i.test(g.nombre)) return 'IGNORAR';
+  return undefined;
+}
+function cpEtiqueta(dest) {
+  if (dest === undefined) return 'La primera vez te pregunto de qué producto del stock sale';
+  if (dest === 'IGNORAR' || !dest) return 'Se hace a pedido · no toca el stock';
+  if (dest.indexOf('K:') === 0) return 'Descuenta del stock: ' + esc(dest.slice(2));
+  const id = dest.slice(2), p = DB.productos.find(x => x.variantes.some(v => v.id === id)), v = p && p.variantes.find(x => x.id === id);
+  return p ? 'Descuenta del stock: ' + esc(p.nombre + (v && v.color !== 'Único' ? ' · ' + v.color : '')) : 'Descuenta del stock';
+}
+function abrirElegirStock(gi) {
+  const g = U.cpL[gi], v = g.vars[Math.min((U.cpSel || {})[gi] || 0, g.vars.length - 1)]; U.hoja = { t:'cpelegir' }; U.cpPend = gi;
+  const ops = DB.productos.filter(p => p.variantes.length).map(p => p.variantes.map(x => '<option value="' + esc(p.kit ? x.id : 'P:' + x.id) + '">' + esc(p.nombre + (x.color !== 'Único' ? ' · ' + x.color : '')) + (p.kit ? ' (kit)' : '') + '</option>').join('')).join('');
+  abrir('<div class="cabh"><div><p class="ceja">Una sola vez</p><h2>¿De qué producto del stock sale?</h2></div>' + cerrarBtn() + '</div>'
+    + '<div class="tarjeta" style="padding:12px 14px"><b>' + esc(g.nombre) + (v.color ? ' · ' + esc(v.color) : '') + '</b><div class="sub">' + (v.precio ? fmt(v.precio) : '') + '</div></div>'
+    + '<div class="campo"><label for="cp-dest">Cuando lo vendas, descontar</label><select id="cp-dest"><option value="">Elegí…</option><option value="IGNORAR">No lleva stock (se hace a pedido)</option>' + ops + '</select></div>'
+    + '<p class="sub" style="font-size:13px">La app lo recuerda: la próxima vez lo agrega directo.</p>'
+    + '<span class="aviso" id="err-cp" hidden></span><div class="btns"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="cp-dest-ok">Agregar al pedido</button></div>');
+}
+function guardarElegirStock() {
+  const d = $('#cp-dest').value, e = $('#err-cp'); if (!d) { e.textContent = 'Elegí una opción.'; e.hidden = false; return; }
+  const gi = U.cpPend, g = U.cpL[gi], v = g.vars[Math.min((U.cpSel || {})[gi] || 0, g.vars.length - 1)], m = cpMemoria(); m[cpTexto(g, v)] = d;
+  try { localStorage.setItem('piri.gestion.catmap', JSON.stringify(m)); } catch (er) {}
+  cerrar(); cpCambiar(gi, 1);
+}
 function cargarCatPedido() {
   if (U.cpEstado) return; U.cpEstado = 'cargando';
   fetch('ml.json?v=' + Date.now()).then(r => r.json()).then(j => {
     const g = {}, L = [];
     (j.items || []).forEach(x => {
-      if (!x || !x.nombre || /^P\d+$/.test(String(x.id))) return;
-      if (CAT_A_PEDIDO.indexOf(x.cat) < 0 && !/repuesto/i.test(x.nombre)) return;
+      if (!x || !x.nombre) return;
       const k = x.cat + '|' + x.nombre;
       if (!g[k]) { g[k] = { k, nombre:String(x.nombre).replace(/\s+/g, ' ').trim(), cat:String(x.cat), foto:/^https:\/\//.test((x.fotos || [])[0] || '') ? x.fotos[0] : '', vars:[] }; L.push(g[k]); }
-      g[k].vars.push({ color:String(x.color || ''), precio:Number(x.precio) || 0 });
+      g[k].vars.push({ color:String(x.color || ''), precio:Number(x.precio) || 0, id:String(x.id) });
     });
     U.cpL = L; U.cpEstado = 'ok'; const lc = $('#lcat'); if (lc) lc.innerHTML = listaCatPedido();
   }).catch(() => { U.cpEstado = ''; const lc = $('#lcat'); if (lc) lc.innerHTML = '<div class="tarjeta vacio">No se pudo cargar el catálogo. Revisá la conexión.</div>'; });
@@ -1595,20 +1648,24 @@ const cpTexto = (g, v) => textoLibre(g.nombre + (v.color ? ' ' + v.color : ''));
 function listaCatPedido() {
   if (!U.cpL) { cargarCatPedido(); return '<p class="sub">Cargando el catálogo…</p>'; }
   const B = U.B, q = (B.q || '').trim().toLowerCase(); U.cpSel = U.cpSel || {};
-  const L = U.cpL.filter(g => !q || (g.nombre + ' ' + g.cat + ' ' + g.vars.map(v => v.color).join(' ')).toLowerCase().indexOf(q) >= 0);
-  if (!L.length) return q ? '<div class="tarjeta vacio">Nada del catálogo coincide.</div>' : '';
-  return L.map((g, i) => {
+  const cats = []; U.cpL.forEach(g => { if (cats.indexOf(g.cat) < 0) cats.push(g.cat); });
+  const L = U.cpL.filter(g => (!B.cpCat || g.cat === B.cpCat) && coincide(q, g.nombre + ' ' + g.cat + ' ' + g.vars.map(v => v.color).join(' ')));
+  const chips = '<div class="seg cp-cats">' + ['Todo'].concat(cats).map(c => '<button class="chip" data-a="cp-cat" data-c="' + esc(c) + '" aria-pressed="' + ((B.cpCat || 'Todo') === c) + '">' + esc(c) + '</button>').join('') + '</div>';
+  if (!L.length) return chips + (q ? '<div class="tarjeta vacio">Nada del catálogo coincide.</div>' : '');
+  const html = L.map((g, i) => {
     const gi = U.cpL.indexOf(g), vi = Math.min(U.cpSel[gi] || 0, g.vars.length - 1), v = g.vars[vi], t = cpTexto(g, v);
     const l = (B.libres || []).find(x => x.texto === t), c = l ? l.cant : 0, en = g.vars.some(x => (B.libres || []).some(y => y.texto === cpTexto(g, x)));
-    return '<div class="tarjeta prod' + (en ? ' en' : '') + '"><div class="arriba">' + (g.foto ? '<img class="foto" src="' + esc(g.foto) + '" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:14px;flex:none">' : '') + '<div class="nom"><b>' + esc(g.nombre) + '</b><span class="sub" style="font-size:12px">' + (v.precio ? fmt(v.precio) : 'Precio a convenir') + ' · ' + esc(g.cat) + '</span></div>'
+    return '<div class="tarjeta prod' + (en ? ' en' : '') + '"><div class="arriba">' + (g.foto ? '<img class="foto" src="' + esc(g.foto) + '" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:14px;flex:none">' : '') + '<div class="nom"><b>' + esc(g.nombre) + '</b><span class="sub" style="font-size:12px">' + (v.precio ? fmt(v.precio) : 'Precio a convenir') + '</span></div>'
       + '<div class="pasos"><button class="pm" data-a="cp-menos" data-g="' + gi + '" aria-label="Quitar uno"' + (c ? '' : ' disabled') + '>' + ico(I.menos, 18) + '</button><output>' + c + '</output><button class="pm mas" data-a="cp-mas" data-g="' + gi + '" aria-label="Agregar uno">' + ico(I.mas, 18) + '</button></div></div>'
-      + (g.vars.length > 1 ? '<div class="seg" style="flex-wrap:wrap">' + g.vars.map((x, j) => '<button class="chip" data-a="cp-color" data-g="' + gi + '" data-v="' + j + '" aria-pressed="' + (j === vi) + '">' + esc(x.color || 'Común') + '</button>').join('') + '</div>' : '') + '</div>';
+      + (g.vars.length > 1 ? '<div class="seg" style="flex-wrap:wrap">' + g.vars.map((x, j) => '<button class="chip" data-a="cp-color" data-g="' + gi + '" data-v="' + j + '" aria-pressed="' + (j === vi) + '">' + esc(x.color || 'Común') + '</button>').join('') + '</div>' : '')
+      + '<span class="sub" style="font-size:12px">' + cpEtiqueta(cpDestino(g, v)) + '</span></div>';
   }).join('');
+  return chips + html;
 }
 function cpCambiar(gi, d) {
   const g = U.cpL[gi]; if (!g) return; const B = U.B; B.libres = B.libres || [];
   const v = g.vars[Math.min((U.cpSel || {})[gi] || 0, g.vars.length - 1)], t = cpTexto(g, v), i = B.libres.findIndex(x => x.texto === t);
-  if (i < 0 && d > 0) B.libres.push({ texto:t, cant:1, precio:v.precio, cat:true });
+  if (i < 0 && d > 0) { const dest = cpDestino(g, v); if (dest === undefined) { abrirElegirStock(gi); return; } B.libres.push({ texto:t, cant:1, precio:v.precio, cat:true, destino:dest === 'IGNORAR' ? '' : dest }); }
   else if (i >= 0) { B.libres[i].cant += d; if (B.libres[i].cant <= 0) B.libres.splice(i, 1); }
   $('#lcat').innerHTML = listaCatPedido(); $('#llibres').innerHTML = libresHTML(); $('#pie').innerHTML = pieNueva();
 }
@@ -1682,7 +1739,7 @@ function precioB(k, p) { const B = U.B; return U.real && B.precios && B.precios[
 function totalB() { const B = U.B; let t = 0, n = 0; for (const k in B.items) { const pid = k.split('|')[0], p = P(pid); if (p) { t += precioB(k, p) * B.items[k]; n += B.items[k]; } } for (const l of (B.libres || [])) { t += (Number(l.precio) || 0) * l.cant; n += l.cant; } return { bruto:t, n, total: Math.max(0, t - (U.real ? 0 : Number(B.descuento) || 0)) }; }
 function listaNueva() {
   const B = U.B, q = B.q.trim().toLowerCase();
-  const L = DB.productos.filter(p => !q || (p.nombre + ' ' + p.variantes.map(v => v.color).join(' ')).toLowerCase().indexOf(q) >= 0);
+  const L = DB.productos.filter(p => coincide(q, p.nombre + ' ' + p.variantes.map(v => v.color).join(' ') + ' ' + sinonimos(p.nombre)));
   return L.length ? L.map(p => {
     if (!p.variantes.length) return '';
     const color = B.sel[p.id] && V(p, B.sel[p.id]) ? B.sel[p.id] : (p.variantes.find(v => disp(p, v) > 0) || p.variantes[0]).color;
@@ -1698,7 +1755,7 @@ function vNueva() {
   const pasos = '<div class="stepper"><div class="' + (B.paso === 1 ? 'on' : '') + '">1 · Productos</div><div class="' + (B.paso === 2 ? 'on' : '') + '">2 · Cliente</div><div class="' + (B.paso === 3 ? 'on' : '') + '">3 · Confirmar</div></div>';
   const inp = (id, et, val, extra) => '<div class="campo"><label for="' + id + '">' + et + '</label><input id="' + id + '" data-b="' + id + '" value="' + esc(val) + '" ' + (extra || '') + '></div>';
   const sel = (id, et, ops, val) => '<div class="campo"><label for="' + id + '">' + et + '</label><select id="' + id + '" data-b="' + id + '">' + ops.map(o => '<option value="' + esc(o[0]) + '"' + (val === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div>';
-  if (B.paso === 1) return pasos + '<div class="campo"><label for="qn">Buscar producto o color</label><input id="qn" type="search" placeholder="Ej. termo negro" value="' + esc(B.q) + '"></div>' + (U.real ? '<div id="llibres" style="display:flex;flex-direction:column;gap:10px">' + libresHTML() + '</div><p class="lb-tit" style="margin-top:8px">En stock</p>' : '') + '<div class="lista" id="lnueva">' + listaNueva() + '</div>' + (U.real ? '<p class="lb-tit" style="margin-top:14px">Del catálogo · se hacen a pedido</p><p class="sub" style="font-size:13px;margin-top:-4px">Con el precio del catálogo. No tocan el stock.</p><div class="lista" id="lcat">' + listaCatPedido() + '</div>' : '');
+  if (B.paso === 1) return pasos + '<div class="campo"><label for="qn">Buscar producto o color</label><input id="qn" type="search" placeholder="Ej. termo negro" value="' + esc(B.q) + '"></div>' + (U.real ? '<div id="llibres" style="display:flex;flex-direction:column;gap:10px">' + libresHTML() + '</div><p class="lb-tit" style="margin-top:8px">Catálogo</p><p class="sub" style="font-size:13px;margin-top:-4px">Lo mismo que ven los clientes, con su precio. Si sale del stock, lo descuenta solo.</p><div class="lista" id="lcat">' + listaCatPedido() + '</div><p class="lb-tit" style="margin-top:14px">Stock</p>' : '') + '<div class="lista" id="lnueva">' + listaNueva() + '</div>';
   if (B.paso === 2) {
     const prev = Array.from(new Set(DB.ventas.map(v => v.cliente))).sort();
     return pasos + '<div class="campo"><label for="cliente">Cliente</label><input id="cliente" data-b="cliente" list="clientes" autocomplete="off" placeholder="Nombre y apellido" value="' + esc(B.cliente) + '"><datalist id="clientes">' + prev.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist><span class="aviso" id="err-cliente" hidden>Escribí el nombre del cliente, solo con letras.</span></div>'
@@ -1970,6 +2027,8 @@ document.addEventListener('click', e => {
     case 'libre-nuevo': abrirLibre(); break;
     case 'cp-color': U.cpSel = U.cpSel || {}; U.cpSel[d.g] = Number(d.v); $('#lcat').innerHTML = listaCatPedido(); break;
     case 'cp-mas': cpCambiar(Number(d.g), 1); break;
+    case 'cp-cat': U.B.cpCat = d.c === 'Todo' ? '' : d.c; $('#lcat').innerHTML = listaCatPedido(); break;
+    case 'cp-dest-ok': guardarElegirStock(); break;
     case 'cp-menos': cpCambiar(Number(d.g), -1); break;
     case 'libre-ok': guardarLibre(!!d.seguir); break;
     case 'lb-chip': { leerLibre(); U.lb[d.c] = d.v; const y = ($('#capa .hoja') || {}).scrollTop || 0; pintarLibre(); const h = $('#capa .hoja'); if (h) h.scrollTop = y; break; }

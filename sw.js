@@ -1,5 +1,5 @@
 // Pirí Gestión: funciona sin conexión. Red primero (sin la copia de 10 min del navegador), copia guardada si no hay red.
-const CACHE = 'piri-gestion-v34';
+const CACHE = 'piri-gestion-v35';
 const BASE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE.map(u => new Request(u, { cache:'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('piri-gestion') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
