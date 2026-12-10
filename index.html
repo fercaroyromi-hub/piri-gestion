@@ -460,7 +460,63 @@ html.con-hoja,html.con-hoja body{overflow:hidden}
 .aviso{font-size:13px;font-weight:700;color:var(--rojo-tinta)}
 pre.comp{margin:0;padding:14px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;font-family:var(--sans);font-size:13px;white-space:pre-wrap}
 @media (prefers-reduced-motion:no-preference){.hoja{animation:sube .2s ease-out}@keyframes sube{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}.tile,.btn,.chip,.pm{transition:transform .12s}.tile:active,.btn:active,.chip:active,.pm:active{transform:scale(.97)}}
+
+/* PIRÍ GESTIÓN PRO · Fase 1: navegación y presentación */
+:root{--sans:'Source Sans 3','Segoe UI',system-ui,sans-serif;--serif:Georgia,serif}
+body{font-size:16px;line-height:1.45}
+html[data-piel] h1,html[data-piel] h2,html[data-piel] h3{font-family:var(--sans);font-weight:500;letter-spacing:-.025em}
+html[data-piel] h1{font-size:30px}html[data-piel] h2{font-size:21px}
+html[data-piel] .cab .tit{font-family:var(--serif);font-size:23px;font-weight:400}
+html[data-piel] :is(.tarjeta,.tile,.kpi,.rapido,.resumen,.hero,.btn,.chip,.buscar,.campo input,.campo select,.campo textarea,.pm){border-radius:8px;box-shadow:none}
+html[data-piel] :is(.btn,.chip,.enlace,.rapido b,.tarea b,.ped .cli,.campo label){font-weight:500}
+html[data-piel] .btn{font-size:15px;min-height:46px}
+html[data-piel] .btn.chico{min-height:42px;font-size:14px}
+html[data-piel] .chip{font-size:14px}
+html[data-piel] .sub{font-size:14px}
+html[data-piel] .ceja{font-size:12px;font-weight:500;letter-spacing:.08em}
+html[data-piel] :is(.tarjeta,.tile,.kpi){background:var(--tarjeta);border:1px solid var(--borde)}
+html[data-piel="cobre"] :is(body,.app){background:var(--fondo)}
+html[data-piel="cobre"] .btn:not(.sec):not(.peligro){background:#d29a6c;color:#20150e;box-shadow:none}
+html[data-piel="cobre"] .chip[aria-pressed="true"]{background:#d29a6c;color:#20150e}
+html[data-piel] .piri-inicio{display:flex;flex-direction:column;gap:22px}
+.piri-enc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.piri-enc h1{margin:3px 0}.piri-enc .sub{display:block;margin-top:5px}
+.piri-accion{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;min-height:50px;padding:0 20px;border-radius:8px;background:var(--pri);color:var(--sobre-pri);font-weight:500;white-space:nowrap}
+.piri-tareas{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.piri-tarea{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;text-align:left;color:var(--tinta);min-width:0;min-height:120px}
+.piri-tarea .piri-cifra{font-size:32px;font-weight:400;font-variant-numeric:tabular-nums;line-height:1.1}
+.piri-tarea .piri-et{font-size:16px;font-weight:500}.piri-tarea .sub{font-size:13px}
+.piri-tarea svg{color:var(--verde)}.piri-tarea:last-child svg{color:var(--oro-tinta)}
+.piri-seccion{display:flex;flex-direction:column;gap:12px}.piri-seccion h2{margin:0}
+.piri-enlaces{display:flex;flex-direction:column}.piri-enlaces button{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;background:none;color:var(--tinta);border:0;border-bottom:1px solid var(--borde);min-height:54px;width:100%}.piri-enlaces button:last-child{border-bottom:0}.piri-enlaces button span{flex:1}.piri-enlaces button svg{color:var(--suave)}
+.piri-guia summary{cursor:pointer;color:var(--suave);font-size:14px;padding:8px 0}
+html[data-piel] nav.inf{border-radius:10px;box-shadow:none;padding:5px;background:var(--tarjeta);border:1px solid var(--borde)}
+html[data-piel] nav.inf a{border-radius:6px;font-size:12px;font-weight:500;gap:4px;min-height:54px}
+html[data-piel] nav.inf a[aria-current="page"]{font-weight:600}
+nav.inf .piri-nav-titulo{display:none}
+.piri-estado{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--suave);font-size:13px}
+@media(max-width:599px){.piri-enc .piri-accion{width:100%}.piri-tarea{min-height:112px;padding:13px}.piri-tarea .piri-cifra{font-size:28px}html[data-piel] .cab .tit{font-size:19px}.pill-prueba{font-size:10px;padding:4px 6px}html[data-piel] nav.inf a{font-size:11px}}
+@media(min-width:900px){
+ html[data-piel] .app{max-width:none;display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:auto 1fr auto;min-height:100vh;align-items:start}
+ .app>.cab{grid-column:2;grid-row:1;padding:15px 30px;min-height:72px}
+ .app>main{grid-column:2;grid-row:2;width:100%;max-width:1320px;margin:0 auto;padding:32px 34px;min-width:0;gap:20px}
+ .app>#pie{grid-column:2;grid-row:3;position:sticky;bottom:0;z-index:4;width:100%}
+ html[data-piel] nav.inf{grid-column:1;grid-row:1/4;position:sticky;top:0;bottom:auto;align-self:start;height:100vh;overflow-y:auto;margin:0;border-radius:0;display:flex;flex-direction:column;align-items:stretch;padding:22px 14px;background:#191715;border:0;border-right:1px solid #3c322a;gap:4px;color:#f2e8de}
+ nav.inf .piri-nav-titulo{display:block;padding:12px 12px 26px;font-family:var(--serif);font-size:26px;letter-spacing:.04em;color:#d9b08d}
+ nav.inf .piri-nav-titulo small{display:block;font:400 12px var(--sans);letter-spacing:.12em;color:#bfb0a2;margin-top:4px}
+ html[data-piel] nav.inf a{flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:16px;gap:12px;color:#dfd6cd;min-height:48px}
+ html[data-piel] nav.inf a[aria-current="page"]{color:#f2d0b0;background:#3b2c23;font-weight:500}
+ .piri-tareas{grid-template-columns:repeat(3,minmax(0,1fr))}.piri-tarea{min-height:136px;padding:20px}
+ .piri-enlaces{max-width:720px}.piri-enc h1{font-size:36px}
+ .app main #lst,.app main #lped{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .app main #lst>* ,.app main #lped>*{min-width:0}.app main #lst .txt2{min-width:0;overflow-wrap:anywhere}
+ .velo{align-items:center}.hoja{max-width:640px;max-height:90vh;border-radius:12px;padding:24px}.pie{border-radius:0}
+ html[data-ruta="nueva"] .app{grid-template-columns:minmax(0,1fr)}html[data-ruta="nueva"] .app>.cab,html[data-ruta="nueva"] .app>main,html[data-ruta="nueva"] .app>#pie{grid-column:1}
+}
+@media(min-width:900px) and (max-width:1150px){.piri-tareas{grid-template-columns:repeat(2,minmax(0,1fr))}.app main #lst,.app main #lped{grid-template-columns:1fr}}
+
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&display=swap">
 </head>
 <body>
 <div class="app">
@@ -843,14 +899,15 @@ function abrirPend() { if (U.pend) { const id = U.pend; U.pend = null; abrirVent
 
 /* ============ Encabezado y navegación ============ */
 function pintarCab() {
-  const sub = { nueva:'Nuevo pedido' }[U.ruta];
+  const sub = U.ruta === 'nueva';
+  document.documentElement.dataset.ruta = U.ruta;
   const pill = U.real ? '<span class="pill-prueba real">Datos reales</span>' : '<span class="pill-prueba">Datos de prueba</span>';
   $('#cab').innerHTML = sub
-    ? '<button class="atras" data-a="volver" aria-label="Volver">' + ico(I.atras, 22) + '</button><div class="tit">' + sub + '</div>' + pill
-    : '<img src="' + LOGO + '" alt="Logo de Pirí"><div class="tit">Pirí <em>Gestión</em></div>' + pill + '<a class="engranaje" href="#ajustes" aria-label="Ajustes"' + (U.ruta === 'ajustes' ? ' aria-current="page"' : '') + '>' + ico(I.engranaje, 22) + '</a>';
-  const a = (r, t, d) => '<a href="#' + r + '"' + (U.ruta === r || (r === 'productos' && ['compras', 'catalogo', 'desechos'].indexOf(U.ruta) >= 0) ? ' aria-current="page"' : '') + '>' + ico(d, 22) + t + '</a>';
-  $('#nav').style.display = U.ruta === 'nueva' ? 'none' : '';
-  $('#nav').innerHTML = a('inicio','Inicio',I.casa) + a('pedidos','Pedidos',I.lista) + '<a class="nueva" href="#nueva" aria-label="Nuevo pedido">' + ico(I.mas, 24) + '<span class="et-nueva">Nuevo</span></a>' + a('productos','Stock',I.caja) + a('resultados','Resultados',I.barras);
+    ? '<button class="atras" data-a="volver" aria-label="Volver">' + ico(I.atras, 22) + '</button><div class="tit">Registrar venta</div>' + pill
+    : '<img src="' + LOGO + '" alt="Logo de Pirí"><div class="tit">Pirí <em>Gestión</em></div>' + pill;
+  const a = (r,t,d) => '<a href="#' + r + '"' + (U.ruta === r || (r === 'productos' && ['compras','catalogo','desechos'].includes(U.ruta)) ? ' aria-current="page"' : '') + '>' + ico(d,21) + '<span>' + t + '</span></a>';
+  $('#nav').style.display = sub ? 'none' : '';
+  $('#nav').innerHTML = '<div class="piri-nav-titulo">Pirí<small>GESTIÓN PRO</small></div>' + a('inicio','Inicio',I.casa) + a('pedidos','Pedidos',I.lista) + a('productos','Inventario',I.caja) + a('resultados','Finanzas',I.barras) + a('ajustes','Ajustes',I.engranaje);
 }
 
 /* ============ Piezas ============ */
@@ -941,40 +998,18 @@ function mlMesInicio() {
 function ayudaInicio() {
   if (lsGet('piri.gestion.ayuda') === 'no') return '';
   const l = (ic, t, s) => '<li><span class="icono">' + ico(ic, 16) + '</span><span><b>' + t + '</b> ' + s + '</span></li>';
-  return '<div class="tarjeta ayuda"><b class="ay-t">Así se usa Pirí Gestión</b><ul>' + l(I.mas, 'Nuevo', '(el botón del medio): cuando vendés algo.') + l(I.lista, 'Pedidos:', 'lo vendido que falta entregar o cobrar.') + l(I.caja, 'Stock:', 'cuánto tenés de cada producto, el catálogo, las compras y lo que se estropeó.') + l(I.barras, 'Resultados:', 'cuánto vendiste y ganaste, también en Mercado Libre.') + '</ul><button class="btn sec chico" data-a="ayuda-ok">Entendido</button></div>';
+  return '<div class="tarjeta ayuda"><b class="ay-t">Así se usa Pirí Gestión</b><ul>' + l(I.mas, 'Registrar venta', 'desde Inicio, cuando vendés algo.') + l(I.lista, 'Pedidos:', 'lo vendido que falta entregar o cobrar.') + l(I.caja, 'Stock:', 'cuánto tenés de cada producto, el catálogo, las compras y lo que se estropeó.') + l(I.barras, 'Resultados:', 'cuánto vendiste y ganaste, también en Mercado Libre.') + '</ul><button class="btn sec chico" data-a="ayuda-ok">Entendido</button></div>';
 }
 function vInicio() {
-  const d = new Date(), m = d.getMonth(), h = d.getHours(), pend = DB.ventas.filter(v => v.estado !== 'entregado'), pc = DB.ventas.filter(v => !v.cobrado), rep = aReponer();
-  const F = { anio: anioHoy, mes:'', vend:'', canal:'' }, r = resumen(filtrar(F));
-  const rm = resumen(filtrar(Object.assign({}, F, { mes:m }))), ra = m > 0 ? resumen(filtrar(Object.assign({}, F, { mes:m - 1 }))) : null;
-  const delta = ra && ra.vendido ? Math.round((rm.vendido - ra.vendido) / ra.vendido * 100) : null;
-  const tot = Array(12).fill(0); for (const v of filtrar(F)) tot[Number(v.fecha.slice(5, 7)) - 1] += totalV(v);
-  const mx = Math.max.apply(null, tot) || 1, pts = tot.slice(0, m + 1).map((t, i) => (m ? i / m * 300 : 0).toFixed(1) + ',' + (54 - t / mx * 46).toFixed(1));
-  const spark = pts.length > 1 ? '<svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0,60 L' + pts.join(' L') + ' L300,60 Z" fill="rgba(255,255,255,.2)"/><path d="M' + pts.join(' L') + '" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' : '';
-  const tile = (a, cls, ic, n, t, s) => '<button class="tile ' + cls + '" data-a="' + a + '"><span class="ti">' + ico(ic, 18) + '</span><strong class="num">' + n + '</strong><b>' + t + '</b><span>' + s + '</span></button>';
-  const tarea = (a, cls, ic, t, s, n) => '<button class="tarea ' + cls + '" data-a="' + a + '"><span class="icono">' + ico(ic, 18) + '</span><span class="txt"><b>' + t + '</b><span class="sub">' + s + '</span></span><span class="cuenta num">' + n + '</span>' + ico(I.flecha, 16) + '</button>';
-  const listos = 0, tareas = [];
-  if (pend.length) tareas.push(tarea('ir-pend', 't-turq', I.camion, 'Entregar pedidos', listos ? pl(listos, 'ya está listo para entregar', 'ya están listos para entregar') : 'Prepararlos y entregarlos', pend.length));
-  if (pc.length) tareas.push(tarea('ir-cobrar', 't-oro', I.cobro, 'Cobrar pedidos', fmt(pc.reduce((s, v) => s + totalV(v), 0)) + ' sin cobrar', pc.length));
-  if (rep.length) tareas.push(tarea('ir-reponer', 't-coral', I.alerta, 'Reponer mercadería', pl(rep.length, 'color se está terminando', 'colores se están terminando'), rep.length));
-  return '<div><p class="ceja">' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESL[d.getMonth()] + '</p><h1>' + (h < 12 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + '</h1></div>'
-    + (U.real ? '<div class="aldia"><span>' + ico(I.ok, 14) + 'Datos de tus planillas · ' + horaDe(DB.cuando) + '</span><button class="enlace" data-a="refrescar">Actualizar</button></div>' : '')
-    + ayudaInicio()
-    + '<a class="rapido prin" href="#nueva"><span class="icono">' + ico(I.mas, 22) + '</span><span><b>Nuevo pedido</b><span class="sub">Cuando vendés algo: elegís producto y color, y el stock se descuenta solo</span></span></a>'
-    + '<h2>Para hacer hoy</h2>' + (tareas.length ? '<div class="tarjeta tareas">' + tareas.join('') + '</div>' : '<div class="tarjeta vacio">Todo al día: no hay pedidos para entregar ni cobrar.</div>')
-    + '<h2>Tu stock</h2>' + avisoSinAsignar() + stockInicio()
-    + '<div class="fila-tit"><h2>Este mes</h2><button class="enlace" data-a="ir-informe">Ver resultados</button></div>'
-    + '<div class="hero"><span class="h-et">Pedidos directos · ' + MESL[m] + '</span><strong class="num">' + fmt(rm.vendido) + '</strong>'
-    + (esColor() ? '<div class="anillo-h"><div style="display:flex;flex-direction:column;gap:6px">' : '')
-    + (delta != null ? '<span class="h-delta">' + ico(delta >= 0 ? I.sube : I.baja, 14) + Math.abs(delta) + ' % ' + (delta >= 0 ? 'más' : 'menos') + ' que en ' + MESL[m - 1] + '</span>' : '') + (esColor() ? '<span style="font-size:13px;opacity:.95">' + pl(rm.n, 'pedido', 'pedidos') + ' este mes</span></div><div class="anillo">' + anilloSvg(0, [{ p:rm.margen / 100, c:'#fff' }], 11, 'rgba(255,255,255,.28)') + '<div class="c"><b class="num">' + rm.margen + ' %</b><span>de ganancia</span></div></div></div>' : spark)
-    + '<div class="h-pie"><div><b class="num">' + fmt(rm.ganancia) + '</b><span>ganancia</span></div><div><b class="num">' + rm.margen + ' %</b><span>margen</span></div><div><b class="num">' + rm.n + '</b><span>' + (rm.n === 1 ? 'pedido' : 'pedidos') + '</span></div></div></div>'
-    + mlMesInicio()
-    + '<h2>Atajos</h2><div class="rapidos">'
-    + '<button class="rapido" data-a="ir-tab" data-r="catalogo"><span class="icono">' + ico(I.grilla, 18) + '</span><span><b>Catálogo</b><span class="sub">Para mandar a clientes</span></span></button>'
-    + '<button class="rapido" data-a="ir-tab" data-r="compras"><span class="icono">' + ico(I.bolsa, 18) + '</span><span><b>Compras</b><span class="sub">Sumar mercadería</span></span></button>'
-    + '<button class="rapido" data-a="ir-ml"><span class="icono">' + ico(I.tend, 18) + '</span><span><b>Mercado Libre</b><span class="sub">Ventas y depósitos</span></span></button>'
-    + '<button class="rapido" data-a="ir-informe"><span class="icono">' + ico(I.barras, 18) + '</span><span><b>Resultados</b><span class="sub">Ventas y ganancia</span></span></button>'
-    + '</div>';
+  const d = new Date(), h = d.getHours(), pend = DB.ventas.filter(v => v.estado !== 'entregado'), pc = DB.ventas.filter(v => !v.cobrado), rep = aReponer();
+  const t = (a,ic,n,tit,detalle) => '<button class="tarjeta piri-tarea" data-a="' + a + '">' + ico(ic,21) + '<span class="piri-cifra">' + n + '</span><span class="piri-et">' + tit + '</span><span class="sub">' + detalle + '</span></button>';
+  const enlace = (a,ic,tit,r) => '<button data-a="' + a + '"' + (r ? ' data-r="' + r + '"' : '') + '>' + ico(ic,20) + '<span>' + tit + '</span>' + ico(I.flecha,16) + '</button>';
+  const guia = ayudaInicio();
+  return '<div class="piri-inicio"><div class="piri-enc"><div><p class="ceja">' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESL[d.getMonth()] + '</p><h1>' + (h < 12 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + '</h1><span class="sub">Organizá el trabajo de Pirí desde acá.</span></div><a class="piri-accion" href="#nueva">' + ico(I.mas,20) + 'Registrar venta</a></div>'
+    + (U.real ? '<div class="piri-estado"><span>Datos de tus planillas · ' + horaDe(DB.cuando) + '</span><button class="enlace" data-a="refrescar">Actualizar</button></div>' : '')
+    + '<section class="piri-seccion"><h2>Trabajo pendiente</h2><div class="piri-tareas">' + t('ir-pend',I.camion,pend.length,'Pedidos pendientes','Preparar o entregar') + t('ir-cobrar',I.cobro,pc.length,'Por cobrar','Consultar pedidos') + t('ir-reponer',I.alerta,rep.length,'Stock bajo','Variantes para reponer') + '</div></section>'
+    + avisoSinAsignar() + '<section class="piri-seccion"><h2>Otras operaciones</h2><div class="tarjeta piri-enlaces">' + enlace('ir-tab',I.bolsa,'Registrar compras','compras') + enlace('ir-ml',I.tend,'Mercado Libre') + enlace('ir-tab',I.grilla,'Catálogo comercial','catalogo') + '</div></section>'
+    + (guia ? '<details class="piri-guia"><summary>Ayuda para usar la aplicación</summary>' + guia + '</details>' : '') + '</div>';
 }
 function ranking(L) {
   const m = {}; for (const v of L) for (const i of v.items) { const o = m[i.nombre] || (m[i.nombre] = { n:0, t:0 }); o.n += i.cant; o.t += i.cant * i.precio; }
