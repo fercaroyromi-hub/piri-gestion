@@ -786,7 +786,7 @@ async function conectarReal(silencio) {
   if (!silencio) toast('Leyendo tus planillas…');
   try {
     const r = await Promise.all([pedir(API_V, { pin:pins.v, action:'init' }), pedir(API_S, { pin:pins.s, usuario:lsGet('piri.stock.user') || 'Fer', action:'init' })]);
-    U.jsUlt = r[1]; DB = armarReal(r[0], r[1]); U.real = true; deshacer = null; U.B = null;
+    U.leido = Date.now(); U.jsUlt = r[1]; DB = armarReal(r[0], r[1]); U.real = true; deshacer = null; U.B = null;
     lsSet('piri.gestion.real', JSON.stringify(DB)); lsSet('piri.gestion.modo', 'real');
     cerrar(); pintar(); if (!silencio) toast('Datos reales actualizados');
   } catch (e) { if (!silencio) abrirPins(e.message); }
@@ -805,7 +805,7 @@ async function leerTodoReal(jv) {
   const r = await Promise.all([jv ? Promise.resolve(jv) : pedir(API_V, { pin:pins.v, action:'init' }), pedir(API_S, { pin:pins.s, usuario:usuarioStock(), action:'init' })]);
   return r;
 }
-function ponerReal(jv, js) { U.jsUlt = js; DB = armarReal(jv, js); deshacer = null; lsSet('piri.gestion.real', JSON.stringify(DB)); }
+function ponerReal(jv, js) { U.leido = Date.now(); U.jsUlt = js; DB = armarReal(jv, js); deshacer = null; lsSet('piri.gestion.real', JSON.stringify(DB)); }
 // Después de guardar: que Pirí Stock descuente el producto y el color exactos que se eligieron
 async function descontarVenta(id, lineas, js, vendedor) {
   const pins = leerPins(), base = { pin:pins.s, usuario:vendedor || usuarioStock() };
@@ -1419,9 +1419,18 @@ async function soloStock(cuerpo, msg, boton, errSel, luego) {
   if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   try {
     await pedir(API_S, Object.assign({ pin:leerPins().s, usuario:usuarioStock() }, cuerpo));
-    const r = await leerTodoReal(); ponerReal(r[0], r[1]); U.ocupado = false; cerrar(); pintar(); if (luego) luego(); toast(msg + ' ✓');
+    let r = null; for (let i = 0; i < 2 && !r; i++) { try { r = await leerTodoReal(); } catch (er) {} }
+    if (r) ponerReal(r[0], r[1]); U.ocupado = false; cerrar(); pintar(); if (luego) luego(); toast(msg + (r ? ' ✓' : ' ✓ · para ver el número nuevo tocá Actualizar en Inicio'));
   } catch (e) { U.ocupado = false; if (b) { b.disabled = false; b.textContent = txt; } const er = $(errSel); if (er) { er.textContent = e.message; er.hidden = false; } else toast(e.message); }
 }
+// Al volver a la app o cada 90 segundos: trae los datos nuevos (por ejemplo lo que vendió Caro) sin cortar lo que estás haciendo
+async function refrescoAuto() {
+  if (!U.real || U.ocupado || document.hidden || U.ruta === 'nueva' || ($('#capa') && $('#capa').firstElementChild)) return;
+  if (U.leido && Date.now() - U.leido < 45000) return;
+  U.leido = Date.now();
+  try { const r = await leerTodoReal(); if (U.ocupado || U.ruta === 'nueva' || ($('#capa') && $('#capa').firstElementChild)) return; const y = window.scrollY; ponerReal(r[0], r[1]); pintar(); window.scrollTo(0, y); } catch (e) {}
+}
+setInterval(refrescoAuto, 90000);
 function gastosHTML() {
   const G = (((U.jsUlt || {}).gastos) || []).slice(0, 15), mes = new Date().getMonth(), total = (((U.jsUlt || {}).gastos) || []).filter(g => new Date(g.fecha).getMonth() === mes && new Date(g.fecha).getFullYear() === anioHoy).reduce((s, g) => s + g.monto, 0);
   return '<div class="fila-tit"><h2>Otros gastos</h2><button class="enlace" data-a="gasto-nuevo">+ Anotar gasto</button></div><p class="sub" style="font-size:13px">Fletes, envíos, cajas, MDF, publicidad… Este mes: <b>' + fmt(total) + '</b></p>'
@@ -2106,7 +2115,7 @@ if (U.real) conectarReal(true);
 if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'cd-pin') entrarCandado(); else if (e.target.id === 'cd-r') guardarCandado(); });
 let seFue = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) seFue = Date.now(); else if (seFue && Date.now() - seFue > 5 * 60000 && hayCandado() && $('#candado').hidden) { cerrar(); trabar(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refrescoAuto, 400); if (document.hidden) seFue = Date.now(); else if (seFue && Date.now() - seFue > 5 * 60000 && hayCandado() && $('#candado').hidden) { cerrar(); trabar(); } });
 </script>
 </body>
 </html>
