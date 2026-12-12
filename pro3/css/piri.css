@@ -12,6 +12,9 @@
 @font-face { font-family: 'Bodoni Moda'; font-weight: 400; font-display: swap; src: url(../fonts/bodoni-moda-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Bodoni Moda'; font-weight: 500; font-display: swap; src: url(../fonts/bodoni-moda-latin-500-normal.woff2) format('woff2'); }
 
+@font-face { font-family: 'Fraunces'; font-weight: 400; font-display: swap; src: url(../fonts/fraunces-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 400; font-style: italic; font-display: swap; src: url(../fonts/fraunces-latin-400-italic.woff2) format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 500; font-display: swap; src: url(../fonts/fraunces-latin-500-normal.woff2) format('woff2'); }
 :root, [data-tema="marfil"] {
   --fondo: #F7F5F0; --sup: #FFFFFF; --sup2: #FBFAF7; --texto: #302923; --texto2: #716960; --texto3: #9A9187;
   --cobre: #966F50; --cobre-fuerte: #7E5B40; --cobre-suave: #F2EAE2; --sobre-cobre: #FFFFFF;
@@ -304,4 +307,68 @@ body.capa-abierta { overflow: hidden; }
 .comprobante { max-width: 640px; margin: 0 auto; font-size: 14px; }
 .comprobante .enc-c { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #ccc; padding-bottom: 12px; margin-bottom: 14px; }
 .comprobante .enc-c b { font-family: 'Bodoni Moda', Georgia, serif; font-weight: 500; font-size: 28px; }
+/* =========================================================
+   INICIO con el estilo de la vitrina (pino, crema y dorado · Fraunces)
+   ========================================================= */
+.ini { --pino: #103B37; --pino2: #1C5F58; --pino3: #0A2725; --crema: #FBF3E2; --oro: #C9A45C; --oro2: #F3C56B; }
+.ini-hero { position: relative; overflow: hidden; color: var(--crema); border-radius: 18px; margin-bottom: 16px;
+  background: radial-gradient(120% 80% at 88% 0%, var(--pino2) 0%, var(--pino) 52%, var(--pino3) 100%);
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "txt fotos" "mes mes"; gap: 8px 24px; padding: 28px 30px 0; box-shadow: 0 18px 40px -22px rgba(10, 39, 37, .7); }
+.ini-txt { grid-area: txt; position: relative; z-index: 2; align-self: center; }
+.ini-ceja { margin: 0 0 10px; color: var(--oro2); font-size: 11.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+.ini-saludo { font-family: 'Fraunces', Georgia, serif; font-weight: 400; font-size: clamp(34px, 5.2vw, 54px); line-height: 1; letter-spacing: -.03em; color: var(--crema); }
+.ini-saludo em { font-style: italic; color: var(--oro2); }
+.ini-lema { margin: 14px 0 0; font-size: 16px; opacity: .86; max-width: 34ch; }
+.ini-acc { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.ini-b-oro, .ini-b-borde { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 15px; cursor: pointer; transition: transform var(--t), box-shadow var(--t), background var(--t); }
+.ini-b-oro { border: 0; color: #1E1608; background: linear-gradient(180deg, var(--oro2), var(--oro)); box-shadow: 0 10px 24px -10px rgba(243, 197, 107, .7); }
+.ini-b-oro:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -10px rgba(243, 197, 107, .85); }
+.ini-b-oro:active, .ini-b-borde:active { transform: scale(.97); }
+.ini-b-borde { color: var(--crema); background: rgba(251, 243, 226, .06); border: 1px solid rgba(251, 243, 226, .35); }
+.ini-b-borde:hover { background: rgba(251, 243, 226, .12); }
+.ini-collage { grid-area: fotos; position: relative; min-height: 250px; }
+.ini-collage:empty { display: none; }
+.ini-collage::before { content: ""; position: absolute; left: 50%; top: 52%; width: min(78%, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(243, 197, 107, .28); box-shadow: 0 0 0 18px rgba(243, 197, 107, .04); }
+.ini-pol { position: absolute; width: 40%; max-width: 165px; aspect-ratio: 4 / 5; background: #fff; border-radius: 16px; padding: 6px; box-shadow: 0 24px 40px -16px rgba(0, 0, 0, .65); animation: ini-flota 7s ease-in-out infinite; }
+.ini-pol img { width: 100%; height: 100%; object-fit: contain; border-radius: 11px; display: block; }
+.ini-pol.a { left: 3%; top: 18%; rotate: -9deg; animation-delay: -1s; }
+.ini-pol.b { left: 50%; top: 4%; translate: -50% 0; rotate: 2deg; z-index: 2; width: 44%; max-width: 180px; animation-name: ini-flota-b; }
+.ini-pol.c { right: 3%; top: 22%; rotate: 9deg; animation-delay: -3s; }
+@keyframes ini-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes ini-flota-b { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+.ini-mes { grid-area: mes; position: relative; z-index: 2; display: grid; grid-template-columns: 1.4fr 1fr 1fr; margin: 6px -30px 0; padding: 16px 30px 18px; background: rgba(0, 0, 0, .18); border-top: 1px solid rgba(243, 197, 107, .18); }
+.ini-mes > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ini-mes span:not(.num) { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.ini-mes b { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 22px; color: var(--crema); white-space: nowrap; }
+.ini-mes b .num { font-family: inherit; letter-spacing: -.01em; }
+.ini-mes > div:first-child b { font-size: 28px; color: var(--oro2); }
+.ini-chispa { position: absolute; color: var(--oro2); pointer-events: none; z-index: 1; animation: ini-brillo 3.4s ease-in-out infinite; }
+@keyframes ini-brillo { 0%, 100% { opacity: .08; transform: scale(.6); } 50% { opacity: .75; transform: scale(1.15); } }
+.ini .panel .enc h2 { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 19px; letter-spacing: -.01em; }
+.ini .indicadores { border-radius: 14px; }
+.ini .indicador { transition: background var(--t), transform var(--t); }
+.ini .indicador .v { font-family: 'Fraunces', Georgia, serif; font-weight: 500; }
+.ini .panel { border-radius: 14px; }
+/* entrada: solo al llegar a Inicio */
+.ini.animar .ini-txt > * { animation: ini-sube .7s cubic-bezier(.2, .7, .3, 1) both; }
+.ini.animar .ini-txt > :nth-child(2) { animation-delay: .08s; } .ini.animar .ini-txt > :nth-child(3) { animation-delay: .16s; } .ini.animar .ini-txt > :nth-child(4) { animation-delay: .24s; }
+.ini.animar .ini-collage { animation: ini-aparece .9s .15s cubic-bezier(.2, .7, .3, 1) both; }
+.ini.animar .indicador { animation: ini-sube .55s cubic-bezier(.2, .7, .3, 1) both; }
+.ini.animar .indicador:nth-child(2) { animation-delay: .05s; } .ini.animar .indicador:nth-child(3) { animation-delay: .1s; } .ini.animar .indicador:nth-child(4) { animation-delay: .15s; }
+.ini.animar .indicador:nth-child(5) { animation-delay: .2s; } .ini.animar .indicador:nth-child(6) { animation-delay: .25s; } .ini.animar .indicador:nth-child(7) { animation-delay: .3s; } .ini.animar .indicador:nth-child(8) { animation-delay: .35s; }
+.ini.animar .columnas .panel { animation: ini-sube .6s .3s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes ini-sube { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ini-aparece { from { opacity: 0; transform: scale(.94); } }
+@media (max-width: 860px) {
+  .ini-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "txt" "fotos" "mes"; padding: 22px 18px 0; border-radius: 16px; margin: -4px 0 14px; }
+  .ini-saludo { font-size: clamp(34px, 10vw, 44px); }
+  .ini-lema { font-size: 15px; }
+  .ini-acc { margin-top: 16px; } .ini-b-oro { flex: 1; justify-content: center; }
+  .ini-collage { min-height: 200px; margin-top: 4px; }
+  .ini-pol { width: 36%; } .ini-pol.b { width: 40%; }
+  .ini-mes { grid-template-columns: 1fr 1fr; margin: 0 -18px; padding: 14px 18px 16px; gap: 10px 14px; }
+  .ini-mes > div:first-child { grid-column: 1 / -1; }
+  .ini-mes b { font-size: 19px; } .ini-mes > div:first-child b { font-size: 30px; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
