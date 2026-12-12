@@ -2,7 +2,7 @@
    pero cambia entre el entorno de pruebas y producción. */
 export const CONFIG = {
   VERSION: '3.0.0-rc1',
-  API: 'https://script.google.com/macros/s/__ID_DESPLIEGUE_PRO3__/exec',
+  API: 'https://script.google.com/macros/s/AKfycbxGGRY1CVoLM0U4gqTOed6Gcz8TOYDFK9sN5_E2lc5-JCp9n89WIjalrtD9WFXg0WVz/exec',
   ENTORNO: 'pruebas',                // 'pruebas' muestra una franja; 'produccion' no
   CADA_PING_MS: 45000,               // cada cuánto se pregunta si hay cambios
   TIEMPO_ESPERA_MS: 45000
