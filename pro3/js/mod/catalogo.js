@@ -9,7 +9,9 @@ import { CONFIG } from '../config.js';
 import { abrirProducto } from './inventario.js';
 
 const V = () => S.vista.cat || (S.vista.cat = { ver: 'publicados' });
-const urlPublica = () => new URL('catalogo/?api=' + encodeURIComponent(CONFIG.API), location.href.split('#')[0]).href;
+/* El catálogo para clientes es la vitrina de siempre (catalogo.html, la misma dirección que ya conocen los clientes).
+   El catálogo nuevo de la 3.0 (carpeta catalogo/) queda guardado pero no se usa. */
+const urlPublica = () => 'https://catalogo.pirilaser.pages.dev/';
 
 export default {
   id: 'catalogo', titulo: 'Catálogo',
@@ -25,7 +27,7 @@ export default {
       <div class="cifra"><div class="e">Sin precio</div><div class="v num">${sinPrecio}</div><div class="d">se muestran como "Consultar precio"</div></div>
       <div class="cifra"><div class="e">Sin reglas de grabado</div><div class="v num">${sinPerso}</div><div class="d">no se indica qué se puede grabar</div></div>
     </div></div></div>
-    <div class="banda info">${ic('info')}<div>El catálogo muestra disponibilidad ("Disponible" o "A pedido") y, si se activa en Configuración, la cantidad. Las reglas de personalización se definen en cada producto: nunca se deducen del nombre.</div></div>
+    <div class="banda info">${ic('info')}<div>Los clientes ven la vitrina de siempre (<b>Ver catálogo</b>), que muestra lo publicado en Mercado Libre. La lista de abajo es interna: publicar u ocultar aquí no cambia la vitrina.</div></div>
     <div class="segmento" style="margin-bottom:12px"><button data-a="cat-ver" data-v="publicados" aria-pressed="${v.ver === 'publicados'}">Publicados</button><button data-a="cat-ver" data-v="ocultos" aria-pressed="${v.ver === 'ocultos'}">No publicados</button></div>
     ${L.length ? `<div class="panel"><ul class="lista">${L.map(p => { const f = fotoURL(p.fotos, 120); return `<li><div class="renglon" style="cursor:default">
       <span class="foto">${f ? `<img loading="lazy" src="${esc(f)}" alt="">` : ic('foto')}</span>
