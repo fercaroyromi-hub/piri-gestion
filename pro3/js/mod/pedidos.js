@@ -1,5 +1,5 @@
 /* Pedidos y producción · lista y tablero por estado, ficha completa de cada venta con sus acciones controladas */
-import { esc, ic, pesos, money, fecha, hoyISO, etqOp, etqFin, descargarCSV, norm, diasHasta, aNumero } from '../util.js';
+import { esc, ic, pesos, money, fecha, hoyISO, etqOp, etqFin, descargarCSV, norm, diasHasta, aNumero, CLASE_OP, iniciales } from '../util.js';
 import { D, FILTROS_PED, ESTADOS_OP, saldo, itemsDe, pagosDe, venta, producto, cliente, nombreProd } from '../datos.js';
 import { S, accion, ir, pintar } from '../app.js';
 import { abrirCapa, aviso, confirmar, campo, opciones, conBoton } from '../ui.js';
@@ -48,6 +48,7 @@ const mod = {
     }
     if (!L.length) return filtros + `<div class="panel"><div class="vacio">${ic('pedidos')}<div>No hay pedidos con este filtro.</div></div></div>`;
     return filtros + `<div class="panel"><ul class="lista">${L.map(x => `<li><button class="renglon" data-a="ped-abrir" data-id="${esc(x.id)}">
+      <span class="inicial ${CLASE_OP[x.estadoOp] || ''}" aria-hidden="true">${esc(iniciales(x.clienteNombre))}</span>
       <span class="prin"><b>${esc(x.clienteNombre)} <span class="ter mini" style="font-weight:400">${esc(x.id)}</span></b>
         <span>${esc(itemsDe(x.id).map(i => i.cant + '× ' + i.descripcion).join(', '))}</span>
         <span class="mini">${fecha(x.fecha)} · ${esc(x.canal)}${x.responsable ? ' · ' + esc(x.responsable) : ''}${x.fechaEntrega ? ' · ' : ''}${entregaTxt(x)}</span>
