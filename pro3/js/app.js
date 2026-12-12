@@ -229,9 +229,16 @@ const GLOBALES = {
     });
   },
   mas: () => {
-    const c = abrirCapa({ titulo: 'Más', cuerpo: MENU.map(g => `<h3 style="margin:6px 0 6px">${esc(g.grupo)}</h3><div class="rejilla dos-movil" style="--cols:2;gap:8px;margin-bottom:12px">${g.items.map(([id, t, i]) => `<button class="btn" style="justify-content:flex-start" data-ir="${id}">${ic(i)} ${esc(t)}</button>`).join('')}</div>`).join('') +
-      `<div class="acciones" style="margin-top:6px"><button class="btn" data-a="tema">${ic('luna')} Apariencia</button><button class="btn" data-a="salir">${ic('salir')} Salir</button></div>` });
-    void c;
+    /* Menú "Más" con el estilo de la vitrina: encabezado pino, accesos con color por grupo y entrada animada. */
+    const u = S.usuario || {}, tonos = ['pino', 'cobre', 'coral', 'oro'];
+    const c = abrirCapa({ titulo: 'Más', cuerpo:
+      `<div class="mas-enc"><span class="mas-av">${esc(iniciales(u.nombre))}</span><div><b>${esc(u.nombre || '')}</b><span>${u.admin ? 'Administrador' : 'Operador'} · Pirí Diseño Láser</span></div></div>` +
+      MENU.map((g, gi) => `<h3 class="mas-grupo">${esc(g.grupo)}</h3><div class="mas-rejilla">${g.items.map(([id, t, i]) =>
+        `<button class="mas-item ${tonos[gi % 4]}${S.ruta === id ? ' actual' : ''}" data-ir="${id}"><span class="mas-ic">${ic(i)}</span><span class="mas-t">${esc(t)}</span></button>`).join('')}</div>`).join('') +
+      `<div class="mas-pie"><button class="mas-chico" data-a="tema">${ic('luna')} Apariencia</button><button class="mas-chico" data-a="salir">${ic('salir')} Salir</button></div>` });
+    c.capa.classList.add('capa-mas');
+    const enc = c.capa.querySelector('.mas-enc'); if (enc) c.capa.querySelector('.enc').after(enc);
+    c.capa.querySelectorAll('.mas-item').forEach((b, k) => { b.style.animationDelay = (k * 0.025).toFixed(3) + 's'; });
   }
 };
 document.addEventListener('click', ev => {
