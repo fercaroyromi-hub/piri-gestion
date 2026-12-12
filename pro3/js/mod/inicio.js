@@ -27,7 +27,7 @@ function elegirFotos(j) {
 }
 function cargarVitrina(alListo) {
   if (cargandoVitrina) return; cargandoVitrina = true;
-  fetch(new URL('../ml.json', location.href.split('#')[0]).href + '?v=' + Date.now(), { cache: 'no-store' })
+  fetch(new URL((/\/(pro3|app)\//.test(location.pathname) ? '../' : '') + 'ml.json', location.href.split('#')[0]).href + '?v=' + Date.now(), { cache: 'no-store' })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(j => { const f = elegirFotos(j); if (f.length) { fotosVitrina = f; try { localStorage.setItem(CLAVE_VITRINA, JSON.stringify(f)); } catch (e) {} alListo(); } })
     .catch(() => { /* sin conexión o fuera de GitHub: quedan las fotos del stock */ });

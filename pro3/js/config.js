@@ -14,3 +14,12 @@ try {
   const g = localStorage.getItem('piri3.api');
   if (g) CONFIG.API = g;
 } catch (e) { /* almacenamiento no disponible */ }
+
+// Separación de entornos: si este dispositivo usó otro servidor (por ejemplo, el de pruebas en /pro3/),
+// se borran la sesión, los datos guardados y la cola de ese otro servidor para que nunca se mezclen. La apariencia se conserva.
+try {
+  if (localStorage.getItem('piri3.servidor') !== CONFIG.API) {
+    Object.keys(localStorage).filter(k => k.indexOf('piri3.') === 0 && k !== 'piri3.tema' && k !== 'piri3.api').forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('piri3.servidor', CONFIG.API);
+  }
+} catch (e) { /* almacenamiento no disponible */ }
