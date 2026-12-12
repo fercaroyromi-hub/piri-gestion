@@ -1,0 +1,97 @@
+/* Finanzas · ventas (por fecha de venta) vs. dinero cobrado (por fecha de cobro), costos, comisiones, gastos y ganancia.
+   Los números los calcula el servidor; si faltan costos se avisa en vez de inventar. */
+import { esc, ic, pesos, money, hoyISO, sumarDias, fecha, descargarCSV, MESES_LARGOS } from '../util.js';
+import { S, pintar } from '../app.js';
+import { leer } from '../api.js';
+import { graficoBarras, barrasHorizontales, aviso } from '../ui.js';
+
+const V = () => S.vista.fin || (S.vista.fin = { per: 'mes', desde: '', hasta: '', datos: null, previo: null, clave: '', cargando: false, error: '' });
+function rango(v) {
+  const h = hoyISO();
+  if (v.per === 'hoy') return { desde: h, hasta: h, agrupar: 'dia' };
+  if (v.per === 'semana') { const d = new Date(h + 'T12:00:00Z'), l = sumarDias(h, -((d.getUTCDay() + 6) % 7)); return { desde: l, hasta: h, agrupar: 'dia' }; }
+  if (v.per === 'mes') return { desde: h.slice(0, 7) + '-01', hasta: h, agrupar: 'dia' };
+  if (v.per === 'mespasado') { const [a, m] = h.split('-').map(Number), d = new Date(Date.UTC(a, m - 2, 1)), f = new Date(Date.UTC(a, m - 1, 0)); return { desde: d.toISOString().slice(0, 10), hasta: f.toISOString().slice(0, 10), agrupar: 'dia' }; }
+  if (v.per === 'anio') return { desde: h.slice(0, 4) + '-01-01', hasta: h, agrupar: 'mes' };
+  const d = v.desde || h.slice(0, 7) + '-01', f = v.hasta || h;
+  const dias = (new Date(f) - new Date(d)) / 864e5;
+  return { desde: d, hasta: f, agrupar: dias > 120 ? 'mes' : dias > 31 ? 'semana' : 'dia' };
+}
+function previo(r) {
+  const dias = Math.round((new Date(r.hasta) - new Date(r.desde)) / 864e5) + 1;
+  return { desde: sumarDias(r.desde, -dias), hasta: sumarDias(r.desde, -1), agrupar: r.agrupar };
+}
+async function cargar() {
+  const v = V(), r = rango(v), clave = JSON.stringify(r);
+  if (v.clave === clave && (v.datos || v.cargando)) return;
+  v.clave = clave; v.cargando = true; v.error = ''; v.datos = null;
+  try { const [a, b] = await Promise.all([leer('finanzas', r), leer('finanzas', previo(r))]); if (v.clave === clave) { v.datos = a; v.previo = b; } }
+  catch (e) { v.error = e.message; }
+  finally { v.cargando = false; if (S.ruta === 'finanzas') pintar(); }
+}
+const varPct = (a, b) => !b ? '' : `<span class="mini" style="color:${a >= b ? 'var(--ok)' : 'var(--error)'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / Math.abs(b) * 100))} % vs. período anterior</span>`;
+function etiquetaGrupo(k, agrupar) { if (agrupar === 'mes') return MESES_LARGOS[Number(k.slice(5, 7)) - 1].slice(0, 3); if (agrupar === 'semana') return fecha(k); return String(Number(k.slice(8, 10))); }
+
+export default {
+  id: 'finanzas', titulo: 'Finanzas',
+  cabecera: () => `<button class="btn solo-escritorio" data-a="fin-imprimir">${ic('imprimir')} Imprimir</button><button class="btn" data-a="fin-csv">${ic('descargar')} Excel</button>`,
+  render() {
+    const v = V(), r = rango(v);
+    cargar();
+    const sel = `<div class="acciones no-imprimir" style="margin-bottom:14px"><div class="segmento">${[['hoy', 'Hoy'], ['semana', 'Semana'], ['mes', 'Mes'], ['mespasado', 'Mes pasado'], ['anio', 'Año'], ['otro', 'Período']].map(([k, t]) => `<button data-a="fin-per" data-v="${k}" aria-pressed="${v.per === k}">${t}</button>`).join('')}</div>
+      ${v.per === 'otro' ? `<input class="entrada" style="width:auto" type="date" value="${esc(r.desde)}" data-cambio="fin-f" data-c="desde" aria-label="Desde"><input class="entrada" style="width:auto" type="date" value="${esc(r.hasta)}" data-cambio="fin-f" data-c="hasta" aria-label="Hasta">` : ''}
+      <span class="sec chico">${fecha(r.desde)} – ${fecha(r.hasta)}</span></div>`;
+    if (v.error) return sel + `<div class="banda error">${ic('alerta')}<div>${esc(v.error)}</div><button class="btn chico" data-a="fin-reintentar">Reintentar</button></div>`;
+    if (!v.datos) return sel + `<div class="panel"><div class="vacio">${ic('sync')}<div>Calculando…</div></div></div>`;
+    const f = v.datos, p = v.previo || {};
+    const serie = Object.keys(f.series).sort().map(k => ({ et: k, etCorta: etiquetaGrupo(k, f.periodo.agrupar), a: f.series[k].ventas, b: f.series[k].cobrado }));
+    const canales = Object.keys(f.porCanal).map(k => ({ et: k, v: f.porCanal[k].ventas })).sort((a, b) => b.v - a.v);
+    const cats = Object.keys(f.porCategoria).map(k => ({ et: k, v: f.porCategoria[k].ventas })).sort((a, b) => b.v - a.v);
+    const gastos = Object.keys(f.gastosPorCategoria).map(k => ({ et: k, v: f.gastosPorCategoria[k] })).sort((a, b) => b.v - a.v);
+    const prods = Object.values(f.porProducto).sort((a, b) => b.ventas - a.ventas);
+    const medios = Object.keys(f.medios).map(k => ({ et: k, v: f.medios[k] })).sort((a, b) => b.v - a.v);
+    return sel + `
+    <div class="solo-impresion"><h1 class="titulo-marca">Pirí · Informe financiero</h1><p>${fecha(r.desde)} – ${fecha(r.hasta)} · generado ${fecha(f.generado, true)}</p></div>
+    ${f.avisos.map(a => `<div class="banda aviso">${ic('alerta')}<div>${esc(a)}</div></div>`).join('')}
+    <div class="panel" style="margin-bottom:16px"><div class="cuerpo"><div class="cifras">
+      <div class="cifra"><div class="e">Ventas registradas</div><div class="v grande">${money(f.ventasRegistradas)}</div>${varPct(f.ventasRegistradas, p.ventasRegistradas)}<div class="d">Directas ${pesos(f.ventasDirectas)} · ML ${pesos(f.ventasML)}</div></div>
+      <div class="cifra"><div class="e">Dinero cobrado</div><div class="v grande">${money(f.cobrado)}</div><div class="d">por fecha de cobro · señas ${pesos(f.senas)}</div></div>
+      <div class="cifra"><div class="e">Ganancia neta estimada</div><div class="v grande" style="color:${f.gananciaNeta >= 0 ? 'var(--ok)' : 'var(--error)'}">${money(f.gananciaNeta)}</div>${varPct(f.gananciaNeta, p.gananciaNeta)}</div>
+    </div></div></div>
+    <div class="columnas"><div>
+      <section class="panel"><div class="enc"><h2>Ventas y cobros</h2></div><div class="cuerpo">${graficoBarras(serie, { series: [{ k: 'a', color: 'var(--cobre)', nombre: 'Ventas' }, { k: 'b', color: 'var(--texto3)', nombre: 'Cobrado' }], titulo: 'Ventas y cobros por período' })}</div></section>
+      <section class="panel"><div class="enc"><h2>Por producto</h2><span class="sec chico">${prods.length} productos</span></div><div class="tabla-env"><table class="tabla"><thead><tr><th>Producto</th><th class="num">Unid.</th><th class="num">Ventas</th><th class="num">Costo</th><th class="num">Ganancia bruta</th><th class="num">Margen</th></tr></thead>
+        <tbody>${prods.slice(0, 40).map(x => `<tr><td>${esc(x.nombre)}<div class="mini ter">${esc(x.categoria)}</div></td><td class="num">${x.unidades}</td><td class="num">${pesos(x.ventas)}</td><td class="num">${x.sinCosto ? '<span class="ter">incompleto</span>' : pesos(x.costo)}</td><td class="num">${x.sinCosto && !x.costo ? '—' : pesos(x.ventas - x.costo)}</td><td class="num">${x.ventas && !x.sinCosto ? Math.round((x.ventas - x.costo) / x.ventas * 100) + ' %' : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="sec">Sin ventas en el período.</td></tr>'}</tbody></table></div></section>
+    </div><div>
+      <section class="panel"><div class="enc"><h2>Resultado</h2></div><div class="cuerpo"><div class="totales" style="gap:8px 12px">
+        <span>Ventas registradas</span><span class="num">${pesos(f.ventasRegistradas)}</span>
+        <span class="sec">− Devoluciones y reembolsos</span><span class="num">${pesos(f.reembolsos)}</span>
+        <span class="sec">− Costo de mercadería</span><span class="num">${pesos(f.costoMercaderia)}</span>
+        <span class="sec">− Comisiones de Mercado Libre</span><span class="num">${pesos(f.comisionesML)}</span>
+        <span class="sec">− Envíos a cargo (ML)</span><span class="num">${pesos(f.enviosML)}</span>
+        <b>Ganancia bruta</b><b class="num">${pesos(f.gananciaBruta)}</b>
+        <span class="sec">− Gastos operativos</span><span class="num">${pesos(f.gastos)}</span>
+        <span class="tot">Ganancia neta estimada</span><span class="tot num">${pesos(f.gananciaNeta)}</span></div>
+        <div class="separador"></div>
+        <div class="totales"><span class="sec">Saldos pendientes de cobro (hoy)</span><span class="num">${pesos(f.saldosPendientes)}</span><span class="sec">Ventas con saldo</span><span class="num">${f.ventasConSaldo}</span></div>
+        <p class="mini ter" style="margin-bottom:0">Facturado no es dinero disponible: el dinero en Mercado Pago se ve en su propia sección.</p></div></section>
+      <section class="panel"><div class="enc"><h2>Por canal</h2></div><div class="cuerpo">${canales.length ? barrasHorizontales(canales, f.ventasRegistradas) : '<span class="sec">—</span>'}</div></section>
+      <section class="panel"><div class="enc"><h2>Por categoría</h2></div><div class="cuerpo">${cats.length ? barrasHorizontales(cats.slice(0, 10), f.ventasRegistradas) : '<span class="sec">—</span>'}</div></section>
+      <section class="panel"><div class="enc"><h2>Gastos por categoría</h2></div><div class="cuerpo">${gastos.length ? barrasHorizontales(gastos, f.gastos) : '<span class="sec chico">Sin gastos en el período.</span>'}</div></section>
+      ${medios.length ? `<section class="panel"><div class="enc"><h2>Medios de cobro (ventas directas)</h2></div><div class="cuerpo">${barrasHorizontales(medios)}</div></section>` : ''}
+    </div></div>`;
+  },
+  acciones: {
+    'fin-per': el => { V().per = el.dataset.v; V().clave = ''; pintar(); },
+    'fin-f': el => { const v = V(); v[el.dataset.c] = el.value; v.clave = ''; pintar(); },
+    'fin-reintentar': () => { V().clave = ''; pintar(); },
+    'fin-imprimir': () => window.print(),
+    'fin-csv': () => {
+      const f = V().datos; if (!f) return aviso('Esperá a que termine el cálculo.', 'error');
+      const filas = [['Ventas registradas', f.ventasRegistradas], ['Ventas directas', f.ventasDirectas], ['Ventas Mercado Libre', f.ventasML], ['Cobrado (por fecha de cobro)', f.cobrado], ['Señas', f.senas],
+        ['Reembolsos', f.reembolsos], ['Costo de mercadería', f.costoMercaderia], ['Comisiones ML', f.comisionesML], ['Envíos ML', f.enviosML], ['Gastos', f.gastos], ['Ganancia bruta', f.gananciaBruta], ['Ganancia neta estimada', f.gananciaNeta], ['Saldos pendientes (hoy)', f.saldosPendientes], [], ['Producto', 'Categoría', 'Unidades', 'Ventas', 'Costo', 'Ganancia bruta']]
+        .concat(Object.values(f.porProducto).map(x => [x.nombre, x.categoria, x.unidades, x.ventas, x.costo, x.ventas - x.costo]));
+      descargarCSV('Finanzas ' + f.periodo.desde + ' a ' + f.periodo.hasta, ['Concepto', 'Importe'], filas);
+    }
+  }
+};

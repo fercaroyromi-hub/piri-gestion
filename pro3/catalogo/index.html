@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="marfil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F5F0">
+<title>Pirí · Diseño Láser — Catálogo</title>
+<meta name="description" content="Productos personalizados con grabado láser. Pedí por WhatsApp.">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../css/piri.css">
+<style>
+  body { background: var(--fondo); }
+  .cab-cat { text-align: center; padding: 34px 16px 18px; }
+  .cab-cat b { font-family: 'Bodoni Moda', Georgia, serif; font-weight: 500; font-size: 46px; display: block; line-height: 1; }
+  .cab-cat span { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--texto2); }
+  .cont-cat { max-width: 1100px; margin: 0 auto; padding: 0 16px 60px; }
+  .grid-cat { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .tar-cat { background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r); overflow: hidden; cursor: pointer; text-align: left; padding: 0; color: var(--texto); display: flex; flex-direction: column; }
+  .tar-cat .img { aspect-ratio: 1; background: var(--sup2) center/cover no-repeat; display: grid; place-items: center; color: var(--texto3); }
+  .tar-cat .txt { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .tar-cat b { font-weight: 500; line-height: 1.25; }
+  .disp { font-size: 12.5px; color: var(--ok); } .disp.no { color: var(--texto2); }
+  .galeria { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin-bottom: 14px; }
+  .galeria img { width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); scroll-snap-align: start; flex: none; background: var(--sup2); }
+  .pie-cat { text-align: center; color: var(--texto3); font-size: 13px; padding: 30px 16px; }
+</style>
+</head>
+<body>
+<header class="cab-cat"><b>Pirí</b><span id="sub">Diseño Láser</span></header>
+<main class="cont-cat">
+  <div class="acciones" style="margin-bottom:10px"><div class="buscador">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+    <input class="entrada" type="search" id="q" placeholder="Buscar productos" aria-label="Buscar productos"></div></div>
+  <div class="desliza" id="cats" style="margin-bottom:16px"></div>
+  <div id="lista"><div class="vacio">Cargando catálogo…</div></div>
+</main>
+<footer class="pie-cat">Productos personalizados con grabado láser · Consultas y pedidos por WhatsApp</footer>
+<script type="module">
+import { CONFIG } from '../js/config.js';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const pesos = n => '$ ' + new Intl.NumberFormat('es-UY', { maximumFractionDigits: 0 }).format(n);
+const foto = (id, w) => !id ? '' : /^https?:/.test(id) ? id : 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w' + (w || 500);
+let DATOS = null, cat = '', q = '';
+
+function grupos() {
+  const G = new Map();
+  DATOS.productos.forEach(p => { const k = p.tipo === 'kit' ? p.id : norm(p.nombre + '|' + p.categoria); if (!G.has(k)) G.set(k, { k, nombre: p.nombre, categoria: p.categoria, vars: [] }); G.get(k).vars.push(p); });
+  return Array.from(G.values());
+}
+function pintar() {
+  const G = grupos(), cats = Array.from(new Set(G.map(g => g.categoria))).sort();
+  document.getElementById('cats').innerHTML = ['<button class="chip" data-c="" aria-pressed="' + !cat + '">Todo</button>'].concat(cats.map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${cat === c}">${esc(c)}</button>`)).join('');
+  const t = norm(q).split(/\s+/).filter(Boolean);
+  const L = G.filter(g => (!cat || g.categoria === cat) && (!t.length || t.every(x => norm(g.nombre + ' ' + g.categoria + ' ' + g.vars.map(v => v.variante + ' ' + v.descripcion).join(' ')).includes(x))));
+  document.getElementById('lista').innerHTML = L.length ? `<div class="grid-cat">${L.map(g => {
+    const precios = g.vars.map(v => v.precio).filter(Boolean), f = foto(g.vars.map(v => v.fotos[0]).find(Boolean), 400), disp = g.vars.some(v => v.disponible);
+    return `<button class="tar-cat" data-g="${esc(g.k)}"><span class="img" ${f ? `style="background-image:url('${esc(f)}')"` : ''}>${f ? '' : 'Sin foto'}</span><span class="txt"><b>${esc(g.nombre)}</b>
+      <span class="num">${precios.length ? (precios.length > 1 && Math.min(...precios) !== Math.max(...precios) ? 'Desde ' : '') + pesos(Math.min(...precios)) : 'Consultar precio'}</span>
+      <span class="disp ${disp ? '' : 'no'}">${disp ? 'Disponible' : 'A pedido'}${g.vars.length > 1 ? ' · ' + g.vars.length + ' opciones' : ''}</span></span></button>`; }).join('')}</div>`
+    : '<div class="vacio">No encontramos productos con esa búsqueda.</div>';
+}
+function detalle(g, idSel) {
+  let sel = g.vars.find(v => v.id === idSel) || g.vars[0];
+  const velo = document.createElement('div'); velo.className = 'velo'; const capa = document.createElement('div'); capa.className = 'capa ancha'; capa.setAttribute('role', 'dialog');
+  const cerrar = () => { capa.remove(); velo.remove(); document.body.classList.remove('capa-abierta'); history.replaceState(null, '', location.pathname + location.search); };
+  const html = () => { const r = sel.personalizacion;
+    return `<div class="enc"><h2>${esc(g.nombre)}</h2><button class="btn-ic" data-x aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="cuerpo">
+    ${sel.fotos.length ? `<div class="galeria">${sel.fotos.map(f => `<img src="${esc(foto(f, 800))}" alt="${esc(g.nombre)}" loading="lazy">`).join('')}</div>` : ''}
+    <div class="num" style="font-size:24px">${sel.precio ? pesos(sel.precio) : 'Consultar precio'}</div>
+    <div class="disp ${sel.disponible ? '' : 'no'}" style="margin-bottom:12px">${sel.disponible ? 'Disponible' + (sel.stock != null ? ' (' + sel.stock + ')' : '') : 'A pedido'}</div>
+    ${g.vars.length > 1 ? `<div class="chips" style="margin-bottom:14px">${g.vars.map(v => `<button class="chip" data-v="${esc(v.id)}" aria-pressed="${v.id === sel.id}">${esc(v.variante || v.nombre)}</button>`).join('')}</div>` : ''}
+    ${sel.descripcion ? `<p style="white-space:pre-wrap">${esc(sel.descripcion)}</p>` : ''}
+    ${r && r.grabable ? `<div class="banda info"><div><b>Personalización:</b> ${r.zonas && r.zonas.length ? 'se puede grabar en ' + esc(r.zonas.join(', ')) : 'se puede personalizar'}${r.maxCaracteres ? ' · hasta ' + r.maxCaracteres + ' caracteres' : ''}${r.notas ? '. ' + esc(r.notas) : ''}</div></div>` : ''}
+    </div><div class="pie"><button class="btn" data-share>Compartir</button>${DATOS.whatsapp.map(w => `<a class="btn prim" target="_blank" rel="noopener" href="https://wa.me/${esc(w.numero)}?text=${encodeURIComponent('Hola' + (w.nombre ? ' ' + w.nombre : '') + '! Me interesa: ' + g.nombre + (sel.variante ? ' (' + sel.variante + ')' : '') + '. ' + location.href.split('#')[0] + '#p=' + sel.id)}">WhatsApp${w.nombre ? ' ' + esc(w.nombre) : ''}</a>`).join('')}</div>`; };
+  capa.innerHTML = html(); document.body.append(velo, capa); document.body.classList.add('capa-abierta');
+  requestAnimationFrame(() => { velo.classList.add('ver'); capa.classList.add('ver'); });
+  history.replaceState(null, '', '#p=' + sel.id);
+  velo.onclick = cerrar;
+  capa.addEventListener('click', async ev => {
+    if (ev.target.closest('[data-x]')) return cerrar();
+    const v = ev.target.closest('[data-v]'); if (v) { sel = g.vars.find(x => x.id === v.dataset.v); capa.innerHTML = html(); history.replaceState(null, '', '#p=' + sel.id); return; }
+    if (ev.target.closest('[data-share]')) { const url = location.href; try { if (navigator.share) await navigator.share({ title: g.nombre, url }); else { await navigator.clipboard.writeText(url); ev.target.textContent = 'Enlace copiado'; } } catch (e) {} }
+  });
+}
+document.addEventListener('click', ev => {
+  const c = ev.target.closest('[data-c]'); if (c) { cat = c.dataset.c; pintar(); return; }
+  const g = ev.target.closest('[data-g]'); if (g) detalle(grupos().find(x => x.k === g.dataset.g));
+});
+document.getElementById('q').addEventListener('input', ev => { q = ev.target.value; pintar(); });
+try {
+  const r = await fetch(CONFIG.API + '?catalogo=1', { cache: 'no-store' }); DATOS = await r.json();
+  if (!DATOS.ok) throw new Error(DATOS.error);
+  if (DATOS.nombre) { document.getElementById('sub').textContent = DATOS.nombre.replace(/^Pirí\s*·?\s*/, '') || 'Diseño Láser'; }
+  pintar();
+  const m = location.hash.match(/#p=([\w-]+)/); if (m) { const g = grupos().find(x => x.vars.some(v => v.id === m[1])); if (g) detalle(g, m[1]); }
+} catch (e) { document.getElementById('lista').innerHTML = '<div class="vacio">No pudimos cargar el catálogo en este momento. Probá de nuevo en un rato.</div>'; }
+</script>
+</body>
+</html>
