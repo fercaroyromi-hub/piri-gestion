@@ -3,7 +3,12 @@
 import { esc, ic, pesos, money, hoyISO, sumarDias, fecha, descargarCSV, MESES_LARGOS } from '../util.js';
 import { S, pintar } from '../app.js';
 import { leer } from '../api.js';
-import { graficoBarras, barrasHorizontales, aviso } from '../ui.js';
+import { graficoBarras, barrasHorizontales, dona, aviso } from '../ui.js';
+
+/* Las animaciones (barras que crecen, números que suben) corren al entrar o al cambiar de período, no en cada actualización. */
+let animado = '';
+window.addEventListener('hashchange', () => { if (!/^#\/finanzas/.test(location.hash)) animado = ''; });
+const kpi = (n, dec) => `<span class="num" data-cuenta="${Number(n) || 0}"${dec ? ' data-dec="1"' : ''}>${esc(pesos(n))}</span>`;
 
 const V = () => S.vista.fin || (S.vista.fin = { per: 'mes', desde: '', hasta: '', datos: null, previo: null, clave: '', cargando: false, error: '' });
 function rango(v) {
@@ -44,22 +49,25 @@ export default {
     if (v.error) return sel + `<div class="banda error">${ic('alerta')}<div>${esc(v.error)}</div><button class="btn chico" data-a="fin-reintentar">Reintentar</button></div>`;
     if (!v.datos) return sel + `<div class="panel"><div class="vacio">${ic('sync')}<div>Calculando…</div></div></div>`;
     const f = v.datos, p = v.previo || {};
-    const serie = Object.keys(f.series).sort().map(k => ({ et: k, etCorta: etiquetaGrupo(k, f.periodo.agrupar), a: f.series[k].ventas, b: f.series[k].cobrado }));
+    const serie = Object.keys(f.series).sort().map(k => ({ et: k, etCorta: etiquetaGrupo(k, f.periodo.agrupar), etTip: f.periodo.agrupar === 'mes' ? MESES_LARGOS[Number(k.slice(5, 7)) - 1] + ' ' + k.slice(0, 4) : (f.periodo.agrupar === 'semana' ? 'Semana del ' : '') + fecha(k), a: f.series[k].ventas, b: f.series[k].cobrado }));
     const canales = Object.keys(f.porCanal).map(k => ({ et: k, v: f.porCanal[k].ventas })).sort((a, b) => b.v - a.v);
     const cats = Object.keys(f.porCategoria).map(k => ({ et: k, v: f.porCategoria[k].ventas })).sort((a, b) => b.v - a.v);
     const gastos = Object.keys(f.gastosPorCategoria).map(k => ({ et: k, v: f.gastosPorCategoria[k] })).sort((a, b) => b.v - a.v);
     const prods = Object.values(f.porProducto).sort((a, b) => b.ventas - a.ventas);
     const medios = Object.keys(f.medios).map(k => ({ et: k, v: f.medios[k] })).sort((a, b) => b.v - a.v);
+    const anim = animado !== v.clave; animado = v.clave;
+    const top = prods.filter(x => x.ventas > 0).slice(0, 6).map(x => ({ et: x.nombre, v: x.ventas, txt: pesos(x.ventas) + ' · ' + x.unidades + ' u.' }));
     return sel + `
     <div class="solo-impresion"><h1 class="titulo-marca">Pirí · Informe financiero</h1><p>${fecha(r.desde)} – ${fecha(r.hasta)} · generado ${fecha(f.generado, true)}</p></div>
     ${f.avisos.map(a => `<div class="banda aviso">${ic('alerta')}<div>${esc(a)}</div></div>`).join('')}
-    <div class="panel" style="margin-bottom:16px"><div class="cuerpo"><div class="cifras">
-      <div class="cifra"><div class="e">Ventas registradas</div><div class="v grande">${money(f.ventasRegistradas)}</div>${varPct(f.ventasRegistradas, p.ventasRegistradas)}<div class="d">Directas ${pesos(f.ventasDirectas)} · ML ${pesos(f.ventasML)}</div></div>
-      <div class="cifra"><div class="e">Dinero cobrado</div><div class="v grande">${money(f.cobrado)}</div><div class="d">por fecha de cobro · señas ${pesos(f.senas)}</div></div>
-      <div class="cifra"><div class="e">Ganancia neta estimada</div><div class="v grande" style="color:${f.gananciaNeta >= 0 ? 'var(--ok)' : 'var(--error)'}">${money(f.gananciaNeta)}</div>${varPct(f.gananciaNeta, p.gananciaNeta)}</div>
-    </div></div></div>
+    <div class="kpis">
+      <div class="kpi k1"><div class="e">${ic('tag', 'ch')} Ventas registradas</div><div class="v">${kpi(f.ventasRegistradas)}</div>${varPct(f.ventasRegistradas, p.ventasRegistradas)}<div class="d">Directas ${pesos(f.ventasDirectas)} · ML ${pesos(f.ventasML)}</div></div>
+      <div class="kpi k2"><div class="e">${ic('pesos', 'ch')} Dinero cobrado</div><div class="v">${kpi(f.cobrado)}</div><div class="d">por fecha de cobro · señas ${pesos(f.senas)}</div></div>
+      <div class="kpi ${f.gananciaNeta >= 0 ? 'k3' : 'k4'}"><div class="e">${ic('finanzas', 'ch')} Ganancia neta estimada</div><div class="v">${kpi(f.gananciaNeta, true)}</div>${varPct(f.gananciaNeta, p.gananciaNeta)}</div>
+    </div>
     <div class="columnas"><div>
-      <section class="panel"><div class="enc"><h2>Ventas y cobros</h2></div><div class="cuerpo">${graficoBarras(serie, { series: [{ k: 'a', color: 'var(--cobre)', nombre: 'Ventas' }, { k: 'b', color: 'var(--texto3)', nombre: 'Cobrado' }], titulo: 'Ventas y cobros por período' })}</div></section>
+      <section class="panel"><div class="enc"><h2>Ventas y cobros</h2></div><div class="cuerpo">${graficoBarras(serie, { series: [{ k: 'a', color: 'var(--c1)', nombre: 'Ventas' }, { k: 'b', color: 'var(--c3)', nombre: 'Cobrado' }], titulo: 'Ventas y cobros por período', animar: anim })}</div></section>
+      ${top.length ? `<section class="panel"><div class="enc"><h2>Lo más vendido</h2><span class="sec chico">por monto</span></div><div class="cuerpo">${barrasHorizontales(top, 0, { animar: anim })}</div></section>` : ''}
       <section class="panel"><div class="enc"><h2>Por producto</h2><span class="sec chico">${prods.length} productos</span></div><div class="tabla-env"><table class="tabla"><thead><tr><th>Producto</th><th class="num">Unid.</th><th class="num">Ventas</th><th class="num">Costo</th><th class="num">Ganancia bruta</th><th class="num">Margen</th></tr></thead>
         <tbody>${prods.slice(0, 40).map(x => `<tr><td>${esc(x.nombre)}<div class="mini ter">${esc(x.categoria)}</div></td><td class="num">${x.unidades}</td><td class="num">${pesos(x.ventas)}</td><td class="num">${x.sinCosto ? '<span class="ter">incompleto</span>' : pesos(x.costo)}</td><td class="num">${x.sinCosto && !x.costo ? '—' : pesos(x.ventas - x.costo)}</td><td class="num">${x.ventas && !x.sinCosto ? Math.round((x.ventas - x.costo) / x.ventas * 100) + ' %' : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="sec">Sin ventas en el período.</td></tr>'}</tbody></table></div></section>
     </div><div>
@@ -75,11 +83,19 @@ export default {
         <div class="separador"></div>
         <div class="totales"><span class="sec">Saldos pendientes de cobro (hoy)</span><span class="num">${pesos(f.saldosPendientes)}</span><span class="sec">Ventas con saldo</span><span class="num">${f.ventasConSaldo}</span></div>
         <p class="mini ter" style="margin-bottom:0">Facturado no es dinero disponible: el dinero en Mercado Pago se ve en su propia sección.</p></div></section>
-      <section class="panel"><div class="enc"><h2>Por canal</h2></div><div class="cuerpo">${canales.length ? barrasHorizontales(canales, f.ventasRegistradas) : '<span class="sec">—</span>'}</div></section>
-      <section class="panel"><div class="enc"><h2>Por categoría</h2></div><div class="cuerpo">${cats.length ? barrasHorizontales(cats.slice(0, 10), f.ventasRegistradas) : '<span class="sec">—</span>'}</div></section>
-      <section class="panel"><div class="enc"><h2>Gastos por categoría</h2></div><div class="cuerpo">${gastos.length ? barrasHorizontales(gastos, f.gastos) : '<span class="sec chico">Sin gastos en el período.</span>'}</div></section>
-      ${medios.length ? `<section class="panel"><div class="enc"><h2>Medios de cobro (ventas directas)</h2></div><div class="cuerpo">${barrasHorizontales(medios)}</div></section>` : ''}
+      <section class="panel"><div class="enc"><h2>Por canal</h2></div><div class="cuerpo">${canales.length ? dona(canales, { centro: 'Ventas', animar: anim, titulo: 'Ventas por canal' }) : '<span class="sec">—</span>'}</div></section>
+      <section class="panel"><div class="enc"><h2>Por categoría</h2></div><div class="cuerpo">${cats.length ? barrasHorizontales(cats.slice(0, 10), f.ventasRegistradas, { animar: anim }) : '<span class="sec">—</span>'}</div></section>
+      <section class="panel"><div class="enc"><h2>Gastos por categoría</h2></div><div class="cuerpo">${gastos.length ? barrasHorizontales(gastos, f.gastos, { animar: anim }) : '<span class="sec chico">Sin gastos en el período.</span>'}</div></section>
+      ${medios.length ? `<section class="panel"><div class="enc"><h2>Medios de cobro (ventas directas)</h2></div><div class="cuerpo">${dona(medios, { centro: 'Cobrado', animar: anim, titulo: 'Medios de cobro' })}</div></section>` : ''}
     </div></div>`;
+  },
+  montar(c) {
+    if (!c.querySelector('.grafico.animar, .dona.animar') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const L = [...c.querySelectorAll('.kpis [data-cuenta]')], t0 = performance.now(), dur = 1000;
+    const paso = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      L.forEach(el => { const n = Number(el.dataset.cuenta) * e; el.textContent = pesos(k < 1 ? Math.round(n) : Number(el.dataset.cuenta)); });
+      if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
   },
   acciones: {
     'fin-per': el => { V().per = el.dataset.v; V().clave = ''; pintar(); },
