@@ -4,6 +4,19 @@ import { esc, ic, pesos, money, hoyISO, sumarDias, fecha, descargarCSV, MESES_LA
 import { S, pintar } from '../app.js';
 import { leer } from '../api.js';
 import { graficoBarras, barrasHorizontales, dona, aviso } from '../ui.js';
+import { D, saldo, enRango } from '../datos.js';
+
+/* Ventas por fuera (sin Mercado Libre, sin anuladas): por mes del año y por cliente en el período elegido. */
+function porFuera(desde, hasta) {
+  const Vt = D().ventas.filter(v => v.origen !== 'ml' && v.estadoOp !== 'Anulado');
+  const anio = hoyISO().slice(0, 4), mesHoy = Number(hoyISO().slice(5, 7));
+  const meses = Array.from({ length: mesHoy }, (_, i) => ({ k: anio + '-' + String(i + 1).padStart(2, '0'), et: MESES_LARGOS[i].slice(0, 3), etTip: MESES_LARGOS[i].charAt(0).toUpperCase() + MESES_LARGOS[i].slice(1) + ' ' + anio, a: 0, b: 0, n: 0 }));
+  Vt.forEach(v => { const m = meses.find(x => enRango(v.fecha, x.k + '-01', x.k + '-31')); if (m) { m.a += v.total; m.b += v.cobrado || 0; m.n++; } });
+  const cli = new Map();
+  Vt.filter(v => enRango(v.fecha, desde, hasta)).forEach(v => { const k = v.clienteId || v.clienteNombre; const c = cli.get(k) || { et: v.clienteNombre || 'Sin nombre', v: 0, n: 0, debe: 0 }; c.v += v.total; c.n++; c.debe += Math.max(0, saldo(v)); cli.set(k, c); });
+  const clientes = Array.from(cli.values()).sort((a, b) => b.v - a.v).map(c => Object.assign(c, { txt: [pesos(c.v), c.n + (c.n === 1 ? ' compra' : ' compras'), c.debe > 0.009 ? 'debe ' + pesos(c.debe) : ''].filter(Boolean).map(t => '<span style="white-space:nowrap">' + esc(t) + '</span>').join(' · ') }));
+  return { meses, clientes, anio };
+}
 
 /* Las animaciones (barras que crecen, números que suben) corren al entrar o al cambiar de período, no en cada actualización. */
 let animado = '';
@@ -87,7 +100,13 @@ export default {
       <section class="panel"><div class="enc"><h2>Por categoría</h2></div><div class="cuerpo">${cats.length ? barrasHorizontales(cats.slice(0, 10), f.ventasRegistradas, { animar: anim }) : '<span class="sec">—</span>'}</div></section>
       <section class="panel"><div class="enc"><h2>Gastos por categoría</h2></div><div class="cuerpo">${gastos.length ? barrasHorizontales(gastos, f.gastos, { animar: anim }) : '<span class="sec chico">Sin gastos en el período.</span>'}</div></section>
       ${medios.length ? `<section class="panel"><div class="enc"><h2>Medios de cobro (ventas directas)</h2></div><div class="cuerpo">${dona(medios, { centro: 'Cobrado', animar: anim, titulo: 'Medios de cobro' })}</div></section>` : ''}
-    </div></div>`;
+    </div></div>
+    ${(() => { const pf = porFuera(f.periodo.desde, f.periodo.hasta), totM = pf.meses.reduce((s2, m) => s2 + m.a, 0), nM = pf.meses.reduce((s2, m) => s2 + m.n, 0);
+      return `<section class="panel" style="margin-top:16px"><div class="enc"><h2>Ventas por fuera · por mes</h2><span class="sec chico">${pf.anio} · ${nM} ventas · ${pesos(totM)}</span></div><div class="cuerpo">
+        ${graficoBarras(pf.meses, { series: [{ k: 'a', color: 'var(--c2)', nombre: 'Vendido' }, { k: 'b', color: 'var(--c6)', nombre: 'Cobrado' }], titulo: 'Ventas por fuera por mes', animar: anim })}
+        <ul class="lista" style="margin-top:10px">${pf.meses.filter(m => m.n).slice().reverse().map(m => `<li style="display:flex;justify-content:space-between;padding:8px 0"><span>${esc(m.etTip)} <span class="ter">· ${m.n} ${m.n === 1 ? 'venta' : 'ventas'}</span></span><b class="num">${pesos(m.a)}</b></li>`).join('')}</ul></div></section>
+      <section class="panel" style="margin-top:16px"><div class="enc"><h2>Ventas por fuera · por cliente</h2><span class="sec chico">${pf.clientes.length} ${pf.clientes.length === 1 ? 'cliente' : 'clientes'} en el período</span></div><div class="cuerpo">
+        ${pf.clientes.length ? barrasHorizontales(pf.clientes, 0, { animar: anim }) : '<span class="sec chico">No hay ventas por fuera en el período elegido.</span>'}</div></section>`; })()}`;
   },
   montar(c) {
     if (!c.querySelector('.grafico.animar, .dona.animar') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
