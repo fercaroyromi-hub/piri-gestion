@@ -67,7 +67,9 @@ export default {
     const { desde, hasta } = mesActual();
     const dir = V.filter(v => v.estadoOp !== 'Anulado' && v.origen !== 'ml' && enRango(v.fecha, desde, hasta));
     const mlo = d.ml.ordenes.filter(o => !/cancel/.test(o.estado) && enRango(o.fecha, desde, hasta));
-    const tDir = dir.reduce((s, v) => s + v.total, 0), tML = mlo.reduce((s, o) => s + o.bruto, 0);
+    // Mercado Libre en lo real: lo que queda después de comisiones, envíos a cargo y reembolsos (neto). El bruto se muestra aparte, chico.
+    const netoML = o => o.neto != null && o.neto !== '' ? Number(o.neto) : (Number(o.bruto) || 0) - (Number(o.comision) || 0) - (Number(o.envio) || 0) - (Number(o.reembolso) || 0);
+    const tDir = dir.reduce((s, v) => s + v.total, 0), tML = mlo.reduce((s, o) => s + netoML(o), 0), tMLbruto = mlo.reduce((s, o) => s + (Number(o.bruto) || 0), 0);
     const alertas = d.alertas.filter(a => !a.revisada);
     const animar = !visto; visto = true;
     const nPrep = cuenta_(V, 'por-preparar'), nEnt = cuenta_(V, 'por-entregar');
@@ -87,9 +89,9 @@ export default {
       </div>
       <div class="ini-collage" id="ini-collage" aria-hidden="true">${collage()}</div>
       <div class="ini-mes">
-        <div><span>Vendido este mes</span><b>${monto(tDir + tML)}</b></div>
+        <div><span>Te queda este mes</span><b>${monto(tDir + tML)}</b></div>
         <div><span>Directas</span><b>${monto(tDir)}</b></div>
-        <div><span>Mercado Libre</span><b>${monto(tML)}</b></div>
+        <div><span>Mercado Libre (neto)</span><b>${monto(tML)}</b></div>
       </div>
     </section>
     <div class="indicadores">
@@ -120,10 +122,10 @@ export default {
           <div class="cuerpo">
             <div class="cifras">
               <div class="cifra"><div class="e">Ventas directas</div><div class="v">${money(tDir)}</div><div class="d">${dir.length} ventas</div></div>
-              <div class="cifra"><div class="e">Mercado Libre</div><div class="v">${money(tML)}</div><div class="d">${mlo.length} órdenes</div></div>
+              <div class="cifra"><div class="e">Mercado Libre (neto)</div><div class="v">${money(tML)}</div><div class="d">${mlo.length} órdenes · vendido ${pesos(tMLbruto)} menos comisiones y envíos</div></div>
             </div>
             <div class="separador"></div>
-            <div class="cifra"><div class="e">Total registrado</div><div class="v grande">${money(tDir + tML)}</div></div>
+            <div class="cifra"><div class="e">Total real (lo que te queda)</div><div class="v grande">${money(tDir + tML)}</div></div>
           </div>
         </section>
         <section class="panel">
