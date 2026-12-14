@@ -9,11 +9,10 @@ import { leer } from '../api.js';
 const V = () => S.vista.inv || (S.vista.inv = { modo: 'visual', q: '', cat: '', abiertos: {} });
 function lista(S) {
   const v = V(), f = S.q.f || '';
-  let L = D().productos.filter(p => f === 'inactivos' ? !p.activo : p.activo);
+  let L = D().productos.filter(p => p.tipo !== 'kit' && (f === 'inactivos' ? !p.activo : p.activo));   // los kits están en Catálogo › Kits y combos
   if (v.cat) L = L.filter(p => p.categoria === v.cat);
   if (f === 'reponer') L = L.filter(bajoStock);
   if (f === 'sin-stock') L = L.filter(p => p.tipo !== 'kit' && p.disponible <= 0);
-  if (f === 'kits') L = L.filter(p => p.tipo === 'kit');
   if (v.q) L = buscarProductos(v.q, L);
   return L.sort((a, b) => (a.categoria + a.nombre + a.variante).localeCompare(b.categoria + b.nombre + b.variante, 'es'));
 }
@@ -29,7 +28,7 @@ const mod = {
   cabecera: () => `<div class="segmento solo-escritorio"><button data-a="inv-modo" data-v="visual" aria-pressed="${V().modo === 'visual'}">${ic('cuadricula', 'ch')} Visual</button><button data-a="inv-modo" data-v="tabla" aria-pressed="${V().modo === 'tabla'}">${ic('tabla', 'ch')} Tabla</button></div>
     <button class="btn prim" data-a="inv-nuevo">${ic('sumar')} Producto</button>`,
   render(S) {
-    const v = V(), f = S.q.f || '', P = D().productos.filter(p => p.activo);
+    const v = V(), f = S.q.f || '', P = D().productos.filter(p => p.activo && p.tipo !== 'kit');
     const cats = Array.from(new Set(P.map(p => p.categoria))).sort();
     const valor = P.reduce((s, p) => s + (p.valor || 0), 0), reponer = P.filter(bajoStock).length, sinCosto = P.filter(p => p.tipo !== 'kit' && !p.costo).length;
     const L = lista(S);
@@ -38,7 +37,7 @@ const mod = {
       <div class="cifra"><div class="e">Productos activos</div><div class="v num">${P.length}</div></div>
       <div class="cifra"><div class="e">Para reponer</div><div class="v num" style="${reponer ? 'color:var(--aviso)' : ''}">${reponer}</div></div>
       <div class="cifra"><div class="e">Unidades reservadas</div><div class="v num">${P.reduce((s, p) => s + (p.reservado || 0), 0)}</div></div></div></div></div>
-      <div class="desliza" style="margin-bottom:10px">${[['', 'Todos'], ['reponer', 'Para reponer'], ['sin-stock', 'Sin stock'], ['kits', 'Kits'], ['inactivos', 'Dados de baja']].map(([k, t]) => `<button class="chip" aria-pressed="${f === k}" data-ir="inventario" ${k ? `data-q='{"f":"${k}"}'` : ''}>${t}</button>`).join('')}</div>
+      <div class="desliza" style="margin-bottom:10px">${[['', 'Todos'], ['reponer', 'Para reponer'], ['sin-stock', 'Sin stock'], ['inactivos', 'Dados de baja']].map(([k, t]) => `<button class="chip" aria-pressed="${f === k}" data-ir="inventario" ${k ? `data-q='{"f":"${k}"}'` : ''}>${t}</button>`).join('')}</div>
       <div class="acciones" style="margin-bottom:12px"><div class="buscador">${ic('buscar')}<input class="entrada" type="search" placeholder="Buscar por nombre, código, color o categoría" value="${esc(v.q)}" data-in="inv-q"></div>
       <select class="entrada" style="width:auto" data-cambio="inv-cat" aria-label="Categoría"><option value="">Todas las categorías</option>${opciones(cats, v.cat)}</select>
       <button class="btn" data-a="inv-movs">${ic('historial')} Movimientos</button><button class="btn-ic" data-a="inv-csv" aria-label="Exportar a Excel">${ic('descargar')}</button></div>`;
@@ -66,7 +65,7 @@ const mod = {
     'inv-cat': el => { V().cat = el.value; pintar(); },
     'inv-tog': el => { const v = V(); v.abiertos[el.dataset.k] = !v.abiertos[el.dataset.k]; pintar(); },
     'inv-abrir': el => abrirProducto(el.dataset.id),
-    'inv-nuevo': () => formProducto(null),
+    'inv-nuevo': () => formProducto(null, 'simple'),
     'inv-csv': () => descargarCSV('Inventario ' + hoyISO(), ['Código', 'Producto', 'Variante', 'Categoría', 'Tipo', 'Físico', 'Reservado', 'Disponible', 'Mínimo', 'Costo', 'Precio', 'Valor'],
       lista(S).map(p => [p.sku || p.id, p.nombre, p.variante, p.categoria, p.tipo, p.fisico, p.reservado, p.disponible, p.stockMin, p.tipo === 'kit' ? p.costoCalculado : p.costo, p.precio, p.valor])),
     'inv-movs': () => movimientos(null)
@@ -215,15 +214,16 @@ accFicha['inv-anular-mov'] = async el => {
 };
 
 /* ---------- alta / edición de producto ---------- */
-function formProducto(p) {
+/* tipoNuevo: 'simple' (desde Inventario) o 'kit' (desde Catálogo › Kits y combos). Al editar se usa el tipo del producto. */
+export function formProducto(p, tipoNuevo) {
   const P = D().productos, cats = Array.from(new Set(P.map(x => x.categoria))).sort();
   const r = (p && p.personalizacion) || { grabable: false, zonas: [], maxCaracteres: '', notas: '' };
   let comps = p && p.componentes ? p.componentes.map(x => Object.assign({}, x)) : [];
-  let tipo = p ? p.tipo : 'simple';
+  let tipo = p ? p.tipo : (tipoNuevo || 'simple');
   const simples = P.filter(x => x.activo && x.tipo !== 'kit');
   const compHTML = () => `${comps.map((c, i) => `<div class="acciones" style="margin-bottom:6px"><select class="entrada" style="flex:1" data-ci="${i}" data-cp>${simples.map(x => `<option value="${esc(x.id)}" ${x.id === c.productoId ? 'selected' : ''}>${esc(nombreProd(x))}</option>`).join('')}</select><input class="entrada num" style="width:80px" data-ci="${i}" data-cc value="${esc(c.cant)}" inputmode="decimal"><button class="btn-ic" data-cq="${i}" aria-label="Quitar">${ic('cerrar', 'ch')}</button></div>`).join('')}<button class="btn chico" data-cmas>${ic('sumar', 'ch')} Componente</button>`;
   const cuerpo = () => `
-    ${!p ? `<div class="segmento" style="margin-bottom:14px"><button data-tipo="simple" aria-pressed="${tipo === 'simple'}">Producto</button><button data-tipo="kit" aria-pressed="${tipo === 'kit'}">Kit (combo)</button></div>` : ''}
+    ${!p && !tipoNuevo ? `<div class="segmento" style="margin-bottom:14px"><button data-tipo="simple" aria-pressed="${tipo === 'simple'}">Producto</button><button data-tipo="kit" aria-pressed="${tipo === 'kit'}">Kit (combo)</button></div>` : ''}
     <div class="rejilla">${campo('Nombre', `<input class="entrada" name="nombre" value="${esc(p ? p.nombre : '')}" autofocus>`)}${campo('Variante / color', `<input class="entrada" name="variante" value="${esc(p ? p.variante : '')}" placeholder="Negro, Blanco, 1 L…">`)}
     ${campo('Categoría', `<input class="entrada" name="categoria" list="inv-cats" value="${esc(p ? p.categoria : '')}"><datalist id="inv-cats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`)}${campo('Código interno (SKU)', `<input class="entrada" name="sku" value="${esc(p ? p.sku : '')}">`)}</div>
     <div class="rejilla" style="--cols:3">${tipo !== 'kit' ? campo('Costo unitario', `<input class="entrada num" name="costo" inputmode="decimal" value="${esc(p ? p.costo || '' : '')}">`) : ''}${campo('Precio de venta', `<input class="entrada num" name="precio" inputmode="decimal" value="${esc(p ? p.precio || '' : '')}">`)}${tipo !== 'kit' ? campo('Stock mínimo', `<input class="entrada num" name="stockMin" inputmode="numeric" value="${esc(p ? p.stockMin || '' : '')}">`) : ''}</div>
