@@ -13,10 +13,23 @@ function rango() {
   if (v.per === 'anio') return [h.slice(0, 4) + '-01-01', h];
   return [v.desde || '2000-01-01', v.hasta || h];
 }
+/* Órdenes de Mercado Libre anteriores a la fecha de inicio (históricas): se muestran como ventas reales,
+   solo para ver y sumar. No son pedidos y no tocan el stock. */
+function ventasHistoricasML() {
+  const ya = {}; D().ventas.forEach(x => ya[x.id] = 1);
+  return ((D().ml && D().ml.ordenes) || []).filter(o => !o.ventaId && !ya['ML-' + o.orderId] && !/cancel|invalid/.test(o.estado)).map(o => ({
+    id: 'ML-' + o.orderId, orderId: o.orderId, historica: true, fecha: o.fecha, clienteNombre: 'ML ' + (o.comprador || o.orderId), canal: 'Mercado Libre',
+    vendedor: 'Mercado Libre', origen: 'ml', estadoOp: 'Entregado', estadoFin: 'Cobrado', subtotal: o.bruto, descuento: 0, total: o.bruto, cobrado: o.bruto,
+    _desc: (o.items || []).map(i => i.cant + '× ' + i.titulo).join(', ')
+  }));
+}
+const descDe = x => x.historica ? x._desc : itemsDe(x.id).map(i => i.cant + '× ' + i.descripcion).join(', ');
+const abrirDe = x => x.historica ? `data-a="ml-orden" data-id="${esc(x.orderId)}"` : `data-a="ven2-abrir" data-id="${esc(x.id)}"`;
+
 function lista() {
   const v = V(), [d, h] = rango(), q = norm(v.q);
-  return D().ventas.filter(x => enRango(x.fecha, d, h) && (!v.canal || x.canal === v.canal) && (!v.cobro || x.estadoFin === v.cobro)
-    && (!q || norm(x.id + ' ' + x.clienteNombre + ' ' + itemsDe(x.id).map(i => i.descripcion).join(' ')).includes(q))).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
+  return D().ventas.concat(ventasHistoricasML()).filter(x => enRango(x.fecha, d, h) && (!v.canal || x.canal === v.canal) && (!v.cobro || x.estadoFin === v.cobro)
+    && (!q || norm(x.id + ' ' + x.clienteNombre + ' ' + descDe(x)).includes(q))).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
 }
 
 export default {
@@ -44,11 +57,11 @@ export default {
     </div>
     ${!L.length ? `<div class="panel"><div class="vacio">${ic('tag')}<div>No hay ventas en este período.</div></div></div>` : window.innerWidth > 860 ? `<div class="panel tabla-env"><table class="tabla">
       <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Productos</th><th>Estado</th><th>Cobro</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead>
-      <tbody>${L.map(x => `<tr class="clic" data-a="ven2-abrir" data-id="${esc(x.id)}" style="${x.estadoOp === 'Anulado' ? 'opacity:.55' : ''}"><td>${esc(x.id)}</td><td>${fecha(x.fecha)}</td><td>${esc(x.clienteNombre)}</td><td>${esc(x.canal)}</td>
-        <td class="chico" style="max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemsDe(x.id).map(i => i.cant + '× ' + i.descripcion).join(', '))}</td><td>${etqOp(x.estadoOp)}</td><td>${x.origen === 'ml' ? '<span class="etq cobre sin">ML</span>' : etqFin(x.estadoFin)}</td>
+      <tbody>${L.map(x => `<tr class="clic" ${abrirDe(x)} style="${x.estadoOp === 'Anulado' ? 'opacity:.55' : ''}"><td>${esc(x.id)}</td><td>${fecha(x.fecha)}</td><td>${esc(x.clienteNombre)}</td><td>${esc(x.canal)}</td>
+        <td class="chico" style="max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(descDe(x))}</td><td>${etqOp(x.estadoOp)}</td><td>${x.origen === 'ml' ? '<span class="etq cobre sin">ML</span>' : etqFin(x.estadoFin)}</td>
         <td class="num">${pesos(x.total)}</td><td class="num">${x.estadoOp === 'Anulado' || x.origen === 'ml' ? '—' : pesos(Math.max(0, saldo(x)))}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="7">Total (sin anuladas)</td><td class="num">${pesos(tot)}</td><td class="num">${pesos(pend)}</td></tr></tfoot></table></div>`
-      : `<div class="panel"><ul class="lista">${L.map(x => `<li><button class="renglon" data-a="ven2-abrir" data-id="${esc(x.id)}" style="${x.estadoOp === 'Anulado' ? 'opacity:.55' : ''}"><span class="prin"><b>${esc(x.clienteNombre)}</b><span>${esc(x.id)} · ${fecha(x.fecha)} · ${esc(x.canal)}</span></span>
+      : `<div class="panel"><ul class="lista">${L.map(x => `<li><button class="renglon" ${abrirDe(x)} style="${x.estadoOp === 'Anulado' ? 'opacity:.55' : ''}"><span class="prin"><b>${esc(x.clienteNombre)}</b><span>${esc(x.id)} · ${fecha(x.fecha)} · ${esc(x.canal)}</span></span>
         <span class="der"><div class="num">${pesos(x.total)}</div>${x.origen === 'ml' ? '' : etqFin(x.estadoFin)}</span></button></li>`).join('')}</ul></div>`}`;
   },
   acciones: {
