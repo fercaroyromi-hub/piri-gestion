@@ -573,3 +573,19 @@ h1 { font-size: 26px; } h2 { font-size: 18px; }
 @media print { .kpi { color: #000 !important; background: none !important; box-shadow: none; border: 1px solid #ccc; } .grafico.animar rect.barra-g, .barras-h.animar .barra-h > i, .dona.animar .arco { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Inicio · Tus ventas (hoy, mes, comparación con el mes pasado) */
+.ini-var { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.ini-var.sube { background: var(--ok-suave); color: var(--ok); }
+.ini-var.baja { background: var(--error-suave); color: var(--error); }
+.ini-desglose { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ini-desglose li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ini-desglose span { display: flex; flex-direction: column; font-weight: 500; }
+.ini-desglose em { font-style: normal; font-weight: 400; color: var(--texto2); }
+.ini-desglose small { font-size: 12px; font-weight: 400; color: var(--texto3); margin-top: 2px; }
+.ini-desglose b { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 17px; white-space: nowrap; }
+.ini-comp { margin-top: 8px; }
+.ini-comp-e { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: var(--texto2); }
+.ini-comp-e b { color: var(--texto); font-weight: 500; }
+.ini-comp .barra-h { height: 10px; border-radius: 999px; }
+.ini-comp .barra-h > i { border-radius: 999px; }

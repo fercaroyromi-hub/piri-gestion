@@ -52,6 +52,48 @@ const chispas = () => { let c = ''; for (let i = 0; i < 9; i++) c += `<span clas
 let visto = false;
 window.addEventListener('hashchange', () => { if (!/^#\/?(inicio)?$/.test(location.hash)) visto = false; });
 const cuenta_ = (V, k) => V.filter(FILTROS_PED[k].f).length;
+
+/* ---------- Ventas reales: por fuera (total de la venta) + Mercado Libre en neto (lo que queda) ---------- */
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const netoML = o => o.neto != null && o.neto !== '' ? Number(o.neto) : (Number(o.bruto) || 0) - (Number(o.comision) || 0) - (Number(o.envio) || 0) - (Number(o.reembolso) || 0);
+function periodo(desde, hasta) {
+  const d = D();
+  const dir = d.ventas.filter(v => v.estadoOp !== 'Anulado' && v.origen !== 'ml' && enRango(v.fecha, desde, hasta));
+  const mlo = ((d.ml && d.ml.ordenes) || []).filter(o => !/cancel|invalid/.test(o.estado) && enRango(o.fecha, desde, hasta));
+  const tDir = dir.reduce((s, v) => s + v.total, 0), tML = mlo.reduce((s, o) => s + netoML(o), 0), bruto = mlo.reduce((s, o) => s + (Number(o.bruto) || 0), 0);
+  return { nDir: dir.length, tDir, nML: mlo.length, tML, bruto, total: tDir + tML, n: dir.length + mlo.length };
+}
+function mesAnterior(h) {
+  const y = +h.slice(0, 4), m = +h.slice(5, 7), py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  const ult = new Date(Date.UTC(py, pm, 0)).getUTCDate(), dd = Math.min(+h.slice(8, 10), ult), p = py + '-' + String(pm).padStart(2, '0');
+  return { desde: p + '-01', igual: p + '-' + String(dd).padStart(2, '0'), fin: p + '-' + String(ult).padStart(2, '0'), nombre: MESES_L[pm - 1], dia: dd };
+}
+function panelVentas(h) {
+  const { desde } = mesActual(), hoy = periodo(h, h), mes = periodo(desde, h), ma = mesAnterior(h);
+  const antIgual = periodo(ma.desde, ma.igual), antTodo = periodo(ma.desde, ma.fin);
+  const pct = antIgual.total > 0 ? Math.round((mes.total - antIgual.total) / antIgual.total * 100) : null;
+  const variacion = pct === null ? '' : `<span class="ini-var ${pct >= 0 ? 'sube' : 'baja'}">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%</span>`;
+  const max = Math.max(mes.total, antIgual.total, 1), mesNom = MESES_L[+h.slice(5, 7) - 1];
+  const barra = (t, v, c) => `<div class="ini-comp"><div class="ini-comp-e"><span>${esc(t)}</span><b class="num">${esc(pesos(v))}</b></div><div class="barra-h"><i style="width:${Math.max(2, v / max * 100).toFixed(1)}%;background:${c}"></i></div></div>`;
+  return `<section class="panel ini-ventas">
+    <div class="enc"><h2>Tus ventas</h2><button class="btn fant chico" data-ir="ventas">Ver ventas ${ic('derecha', 'ch')}</button></div>
+    <div class="cuerpo">
+      <div class="cifras">
+        <div class="cifra"><div class="e">Hoy</div><div class="v">${money(hoy.total)}</div><div class="d">${hoy.n} ${hoy.n === 1 ? 'venta' : 'ventas'}</div></div>
+        <div class="cifra"><div class="e">Este mes</div><div class="v">${money(mes.total)}</div><div class="d">${mes.n} ${mes.n === 1 ? 'venta' : 'ventas'} ${variacion}</div></div>
+      </div>
+      <div class="separador"></div>
+      <ul class="ini-desglose">
+        <li><span>Por fuera<small>${mes.nDir} ${mes.nDir === 1 ? 'venta' : 'ventas'}</small></span><b class="num">${esc(pesos(mes.tDir))}</b></li>
+        <li><span>Mercado Libre <em>(neto)</em><small>${mes.nML} ${mes.nML === 1 ? 'venta' : 'ventas'} · vendido ${esc(pesos(mes.bruto))} menos comisiones y envíos</small></span><b class="num">${esc(pesos(mes.tML))}</b></li>
+      </ul>
+      <div class="separador"></div>
+      <div class="chico sec" style="margin-bottom:8px">Comparado con el mes pasado (del 1 al ${ma.dia})</div>
+      ${barra('1 al ' + ma.dia + ' de ' + mesNom, mes.total, 'var(--oro)')}
+      ${barra('1 al ' + ma.dia + ' de ' + ma.nombre, antIgual.total, 'var(--pino3)')}
+      <div class="mini ter" style="margin-top:8px">${esc(ma.nombre.charAt(0).toUpperCase() + ma.nombre.slice(1))} completo: ${esc(pesos(antTodo.total))} (${antTodo.n} ${antTodo.n === 1 ? 'venta' : 'ventas'})</div>
+    </div></section>`;
+}
 const monto = (n) => `<span class="num" data-cuenta="${Number(n) || 0}">${esc(pesos(n))}</span>`;
 
 export default {
@@ -66,9 +108,8 @@ export default {
 
     const { desde, hasta } = mesActual();
     const dir = V.filter(v => v.estadoOp !== 'Anulado' && v.origen !== 'ml' && enRango(v.fecha, desde, hasta));
-    const mlo = d.ml.ordenes.filter(o => !/cancel/.test(o.estado) && enRango(o.fecha, desde, hasta));
+    const mlo = d.ml.ordenes.filter(o => !/cancel|invalid/.test(o.estado) && enRango(o.fecha, desde, hasta));
     // Mercado Libre en lo real: lo que queda después de comisiones, envíos a cargo y reembolsos (neto). El bruto se muestra aparte, chico.
-    const netoML = o => o.neto != null && o.neto !== '' ? Number(o.neto) : (Number(o.bruto) || 0) - (Number(o.comision) || 0) - (Number(o.envio) || 0) - (Number(o.reembolso) || 0);
     const tDir = dir.reduce((s, v) => s + v.total, 0), tML = mlo.reduce((s, o) => s + netoML(o), 0), tMLbruto = mlo.reduce((s, o) => s + (Number(o.bruto) || 0), 0);
     const alertas = d.alertas.filter(a => !a.revisada);
     const animar = !visto; visto = true;
@@ -90,7 +131,7 @@ export default {
       <div class="ini-collage" id="ini-collage" aria-hidden="true">${collage()}</div>
       <div class="ini-mes">
         <div><span>Te queda este mes</span><b>${monto(tDir + tML)}</b></div>
-        <div><span>Directas</span><b>${monto(tDir)}</b></div>
+        <div><span>Por fuera</span><b>${monto(tDir)}</b></div>
         <div><span>Mercado Libre (neto)</span><b>${monto(tML)}</b></div>
       </div>
     </section>
@@ -117,17 +158,7 @@ export default {
         </section>
       </div>
       <div>
-        <section class="panel">
-          <div class="enc"><h2>Este mes</h2><button class="btn fant chico" data-ir="finanzas">Finanzas ${ic('derecha', 'ch')}</button></div>
-          <div class="cuerpo">
-            <div class="cifras">
-              <div class="cifra"><div class="e">Ventas directas</div><div class="v">${money(tDir)}</div><div class="d">${dir.length} ventas</div></div>
-              <div class="cifra"><div class="e">Mercado Libre (neto)</div><div class="v">${money(tML)}</div><div class="d">${mlo.length} órdenes · vendido ${pesos(tMLbruto)} menos comisiones y envíos</div></div>
-            </div>
-            <div class="separador"></div>
-            <div class="cifra"><div class="e">Total real (lo que te queda)</div><div class="v grande">${money(tDir + tML)}</div></div>
-          </div>
-        </section>
+        ${panelVentas(h)}
         <section class="panel">
           <div class="enc"><h2>Próximos compromisos</h2><button class="btn fant chico" data-ir="agenda">Agenda ${ic('derecha', 'ch')}</button></div>
           ${prox.length ? `<ul class="lista">${prox.slice(0, 6).map(e => `<li><button class="renglon" ${e.ref ? `data-a="ped-abrir" data-id="${esc(e.ref)}"` : 'data-ir="agenda"'}>

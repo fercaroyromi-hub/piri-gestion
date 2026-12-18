@@ -83,7 +83,7 @@ function marcarMenu() {
   document.querySelectorAll('[data-ir]').forEach(b => { if (b.dataset.ir === activo) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const d = S.datos;
   const cuentas = {
-    pedidos: d.ventas.filter(v => ['Pendiente de preparación', 'En producción'].includes(v.estadoOp)).length,
+    pedidos: d.ventas.filter(v => v.origen !== 'ml' && ['Pendiente de preparación', 'En producción'].includes(v.estadoOp)).length,
     inventario: d.productos.filter(p => p.activo && p.tipo !== 'kit' && p.stockMin > 0 && p.disponible <= p.stockMin).length,
     ml: d.items.filter(i => i.conciliar).length
   };

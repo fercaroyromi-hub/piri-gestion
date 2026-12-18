@@ -13,7 +13,7 @@ function filtrar(S) {
   return D().ventas.filter(f.f).filter(x => (!v.canal || x.canal === v.canal) && (!v.resp || x.responsable === v.resp)
     && (!v.desde || x.fecha.slice(0, 10) >= v.desde) && (!v.hasta || x.fecha.slice(0, 10) <= v.hasta)
     && (!q || norm(x.id + ' ' + x.clienteNombre + ' ' + x.notas + ' ' + itemsDe(x.id).map(i => i.descripcion + ' ' + i.personalizacion).join(' ')).includes(q)))
-    .sort((a, b) => ((a.fechaEntrega || '9999') + a.fecha) < ((b.fechaEntrega || '9999') + b.fecha) ? -1 : 1);
+    .sort((a, b) => a.fecha < b.fecha ? 1 : -1); // lo más nuevo arriba
 }
 function entregaTxt(v) {
   if (!v.fechaEntrega) return '';
@@ -40,7 +40,7 @@ const mod = {
       </div>`;
     if (v.modo === 'tablero' && window.innerWidth > 860) {
       const cols = ESTADOS_OP.filter(e => e !== 'Entregado');
-      const T = D().ventas.filter(x => cols.includes(x.estadoOp)).filter(x => L.includes(x) || fk === 'activos');
+      const T = D().ventas.filter(x => x.origen !== 'ml' && cols.includes(x.estadoOp)).filter(x => L.includes(x) || fk === 'activos');
       return filtros + `<div class="tablero">${cols.map(e => { const C = T.filter(x => x.estadoOp === e); return `<div class="columna"><h3>${esc(e)}<span class="num">${C.length}</span></h3>${C.map(x => `<button class="tarjeta-ped" data-a="ped-abrir" data-id="${esc(x.id)}">
         <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${esc(x.clienteNombre)}</b><span class="mini ter">${esc(x.id)}</span></div>
         <div class="chico sec" style="margin:3px 0">${esc(itemsDe(x.id).map(i => i.cant + '× ' + i.descripcion).join(', ')).slice(0, 90)}</div>
