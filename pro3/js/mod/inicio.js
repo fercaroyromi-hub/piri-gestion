@@ -1,6 +1,6 @@
 /* Inicio · centro de operaciones: ¿qué necesita atención hoy? */
 import { esc, ic, pesos, money, hoyISO, sumarDias, fecha, fotoURL } from '../util.js';
-import { D, FILTROS_PED, saldo, bajoStock, sinConciliar, eventos, mesActual, enRango } from '../datos.js';
+import { D, FILTROS_PED, saldo, bajoStock, sinConciliar, eventos, mesActual, enRango, itemsDe } from '../datos.js';
 import { accion } from '../app.js';
 
 function indicador(v, e, ir, q, atencion, icono) {
@@ -61,7 +61,11 @@ function periodo(desde, hasta) {
   const dir = d.ventas.filter(v => v.estadoOp !== 'Anulado' && v.origen !== 'ml' && enRango(v.fecha, desde, hasta));
   const mlo = ((d.ml && d.ml.ordenes) || []).filter(o => !/cancel|invalid/.test(o.estado) && enRango(o.fecha, desde, hasta));
   const tDir = dir.reduce((s, v) => s + v.total, 0), tML = mlo.reduce((s, o) => s + netoML(o), 0), bruto = mlo.reduce((s, o) => s + (Number(o.bruto) || 0), 0);
-  return { nDir: dir.length, tDir, nML: mlo.length, tML, bruto, total: tDir + tML, n: dir.length + mlo.length };
+  // Costo de hacer lo vendido: por fuera, el costo guardado en cada línea; Mercado Libre, el costo por modelo que sube la PC (Ajustes del Excel).
+  let costo = 0, sinCosto = 0;
+  dir.forEach(v => { const I = itemsDe(v.id); let falta = !I.length; I.forEach(i => { const c = Number(i.costoUnit) || 0; if (c > 0) costo += c * (Number(i.cant) || 0); else falta = true; }); if (falta) sinCosto++; });
+  mlo.forEach(o => { const c = Number(o.costo) || 0; if (c > 0) costo += c; else sinCosto++; });
+  return { nDir: dir.length, tDir, nML: mlo.length, tML, bruto, total: tDir + tML, n: dir.length + mlo.length, costo, sinCosto, ganado: tDir + tML - costo };
 }
 function mesAnterior(h) {
   const y = +h.slice(0, 4), m = +h.slice(5, 7), py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
@@ -86,7 +90,9 @@ function panelVentas(h) {
       <ul class="ini-desglose">
         <li><span>Por fuera<small>${mes.nDir} ${mes.nDir === 1 ? 'venta' : 'ventas'}</small></span><b class="num">${esc(pesos(mes.tDir))}</b></li>
         <li><span>Mercado Libre <em>(neto)</em><small>${mes.nML} ${mes.nML === 1 ? 'venta' : 'ventas'} · vendido ${esc(pesos(mes.bruto))} menos comisiones y envíos</small></span><b class="num">${esc(pesos(mes.tML))}</b></li>
+        <li><span>Costo de lo vendido<small>materiales, insumos y caja</small></span><b class="num">− ${esc(pesos(mes.costo))}</b></li>
       </ul>
+      <div class="ini-ganado"><span>Ganaste este mes${mes.sinCosto ? `<small>${mes.sinCosto} ${mes.sinCosto === 1 ? 'venta' : 'ventas'} sin costo cargado: la ganancia real es algo menor</small>` : '<small>con el costo de todo lo vendido</small>'}</span><b class="num">${esc(pesos(mes.ganado))}</b></div>
       <div class="separador"></div>
       <div class="chico sec" style="margin-bottom:8px">Comparado con el mes pasado (del 1 al ${ma.dia})</div>
       ${barra('1 al ' + ma.dia + ' de ' + mesNom, mes.total, 'var(--oro)')}

@@ -2,7 +2,7 @@
    - Guarda SOLO los archivos de la app (para abrir sin conexión). Nunca guarda respuestas del servidor ni datos de clientes.
    - Red primero: siempre intenta la versión nueva; la copia se usa solo sin conexión.
    - Al cambiar VERSION se instala la nueva y la app ofrece "Actualizar". */
-const VERSION = 'piri3-rc1-14';
+const VERSION = 'piri3-rc1-15';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'css/piri.css', 'js/app.js', 'js/api.js', 'js/ui.js', 'js/util.js', 'js/datos.js', 'js/config.js',
   'js/mod/inicio.js', 'js/mod/vender.js', 'js/mod/pedidos.js', 'js/mod/ventas.js', 'js/mod/agenda.js', 'js/mod/inventario.js', 'js/mod/compras.js', 'js/mod/clientes.js',
   'js/mod/finanzas.js', 'js/mod/ml.js', 'js/mod/mp.js', 'js/mod/catalogo.js', 'js/mod/asistente.js', 'js/mod/sistema.js',

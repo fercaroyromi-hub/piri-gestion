@@ -589,3 +589,7 @@ h1 { font-size: 26px; } h2 { font-size: 18px; }
 .ini-comp-e b { color: var(--texto); font-weight: 500; }
 .ini-comp .barra-h { height: 10px; border-radius: 999px; }
 .ini-comp .barra-h > i { border-radius: 999px; }
+.ini-ganado { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--pino, #103B37); color: var(--crema, #F7F1E3); }
+.ini-ganado span { display: flex; flex-direction: column; font-weight: 600; }
+.ini-ganado small { font-size: 12px; font-weight: 400; opacity: .75; margin-top: 2px; }
+.ini-ganado b { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 24px; color: var(--oro2, #F3C56B); white-space: nowrap; }
